@@ -1,0 +1,235 @@
+"use client";
+
+import Link from "next/link";
+import { motion } from "framer-motion";
+
+const FEATURES = [
+  {
+    tag: "01",
+    title: "AI Architect",
+    body: "Describe your idea in one line. A principal-architect agent designs a complete, production-sane system — services, gateways, databases, and the connections between them.",
+  },
+  {
+    tag: "02",
+    title: "Interactive Canvas",
+    body: "Your architecture becomes a living map, not a wall of text. Pan, zoom, and click any node to inspect its purpose, complexity, recommended stack, and dependencies.",
+  },
+  {
+    tag: "03",
+    title: "On-Demand Intelligence",
+    body: "Nothing is pre-generated. Click a component and summon a specialist — Cost, Risk, Scaling, Roadmap, API, Database, or Startup — only when you actually want it.",
+  },
+  {
+    tag: "04",
+    title: "Localized for Pakistan",
+    body: "Cost and market analysis are tailored to Pakistan — figures in PKR, local salary rates, JazzCash / Easypaisa / Raast rails, and SECP / SBP realities.",
+  },
+];
+
+const AGENTS = [
+  "Cost Analyst",
+  "CTO / Risk",
+  "DevOps / Scaling",
+  "Product Roadmap",
+  "API Designer",
+  "DB Architect",
+  "Startup Advisor",
+];
+
+const STEPS = [
+  { n: "1", t: "Describe", d: "Type the software you want to build." },
+  { n: "2", t: "Explore", d: "Walk the generated architecture node by node." },
+  { n: "3", t: "Interrogate", d: "Ask agents for cost, risk, scale, and more." },
+];
+
+export default function HomePage() {
+  return (
+    <main className="relative min-h-screen overflow-x-hidden">
+      {/* Top bar */}
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-edge bg-bg/80 px-6 py-3 backdrop-blur">
+        <div className="mono flex items-center gap-2 text-xs tracking-[0.25em] text-fg uppercase">
+          <span className="inline-block h-2 w-2 bg-accent" />
+          SystemForge
+        </div>
+        <nav className="flex items-center gap-2">
+          <Link
+            href="/create"
+            className="mono bg-accent px-3 py-1.5 text-[11px] font-medium text-bg transition-opacity hover:opacity-90"
+          >
+            Start Building
+          </Link>
+        </nav>
+      </header>
+
+      {/* Hero */}
+      <section className="relative px-6 pt-24 pb-20">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 opacity-[0.16]"
+          style={{
+            backgroundImage:
+              "linear-gradient(var(--edge) 1px, transparent 1px), linear-gradient(90deg, var(--edge) 1px, transparent 1px)",
+            backgroundSize: "44px 44px",
+            maskImage:
+              "radial-gradient(ellipse at 50% 0%, black, transparent 75%)",
+          }}
+        />
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          className="relative z-10 mx-auto max-w-3xl text-center"
+        >
+          <div className="mono mb-5 inline-block border border-edge px-3 py-1 text-[11px] tracking-widest text-muted uppercase">
+            Industrial Intelligence for Software Design
+          </div>
+          <h1 className="text-balance text-4xl font-semibold tracking-tight text-fg sm:text-6xl">
+            Transform ideas into{" "}
+            <span className="text-accent">software blueprints</span>.
+          </h1>
+          <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-muted">
+            SystemForge turns a single sentence into an interactive architecture
+            you can explore, analyze, and evolve — with on-demand AI specialists
+            for cost, risk, scaling, and more.
+          </p>
+          <div className="mt-9 flex items-center justify-center gap-3">
+            <Link
+              href="/create"
+              className="bg-accent px-6 py-3 text-sm font-medium text-bg transition-opacity hover:opacity-90"
+            >
+              Generate an Architecture →
+            </Link>
+          </div>
+        </motion.div>
+      </section>
+
+      {/* Features */}
+      <section className="border-t border-edge px-6 py-16">
+        <div className="mx-auto max-w-5xl">
+          <div className="mono mb-8 text-[11px] tracking-widest text-muted uppercase">
+            What it does
+          </div>
+          <div className="grid gap-px border border-edge bg-edge sm:grid-cols-2">
+            {FEATURES.map((f) => (
+              <div key={f.tag} className="bg-panel p-7">
+                <div className="mono mb-3 text-[11px] tracking-widest text-accent">
+                  {f.tag}
+                </div>
+                <h3 className="text-lg font-semibold text-fg">{f.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted">
+                  {f.body}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Agent ecosystem */}
+      <section className="border-t border-edge px-6 py-16">
+        <div className="mx-auto max-w-5xl">
+          <div className="mono mb-2 text-[11px] tracking-widest text-muted uppercase">
+            The Agent Ecosystem
+          </div>
+          <p className="mb-7 max-w-2xl text-sm leading-relaxed text-muted">
+            One architect runs first. Every other specialist stays dormant until
+            you summon it on a node — keeping the interface calm and the analysis
+            sharp.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {AGENTS.map((a) => (
+              <span
+                key={a}
+                className="mono border border-edge bg-panel px-3 py-2 text-xs text-fg"
+              >
+                {a}
+              </span>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Flagship interactive features */}
+      <section className="border-t border-edge px-6 py-16">
+        <div className="mx-auto max-w-5xl">
+          <div className="mono mb-8 text-[11px] tracking-widest text-accent uppercase">
+            ◆ Flagship Features
+          </div>
+          <div className="grid gap-px border border-edge bg-edge md:grid-cols-2">
+            <div className="bg-panel p-7">
+              <div className="mono mb-3 flex items-center gap-2 text-accent">
+                <span>⚖</span>
+                <span className="text-[11px] tracking-widest uppercase">
+                  Architecture Council
+                </span>
+              </div>
+              <h3 className="text-lg font-semibold text-fg">
+                Watch the specialists debate
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted">
+                Put a decision — monolith vs microservices, SQL vs NoSQL — to a
+                live multi-agent council. The CTO, Cost Analyst, DevOps Lead, and
+                Product Manager argue it out, responding to each other, then a
+                Chief Architect delivers a verdict with tradeoffs.
+              </p>
+            </div>
+            <div className="bg-panel p-7">
+              <div className="mono mb-3 flex items-center gap-2 text-accent">
+                <span>◎</span>
+                <span className="text-[11px] tracking-widest uppercase">
+                  Market &amp; Competition
+                </span>
+              </div>
+              <h3 className="text-lg font-semibold text-fg">
+                Know who you&apos;re up against
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted">
+                A dedicated competitive analysis for the Pakistani market — real
+                competitors broken down by strengths and weaknesses, the gap you
+                can exploit, how to stand out, and a threat-level read on the
+                landscape.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* How it works */}
+      <section className="border-t border-edge px-6 py-16">
+        <div className="mx-auto max-w-5xl">
+          <div className="mono mb-8 text-[11px] tracking-widest text-muted uppercase">
+            How it works
+          </div>
+          <div className="grid gap-6 sm:grid-cols-3">
+            {STEPS.map((s) => (
+              <div key={s.n} className="border-l-2 border-accent pl-4">
+                <div className="mono text-2xl font-semibold text-fg">{s.n}</div>
+                <div className="mt-1 text-sm font-medium text-fg">{s.t}</div>
+                <div className="mt-1 text-sm text-muted">{s.d}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA */}
+      <section className="border-t border-edge px-6 py-20 text-center">
+        <h2 className="text-2xl font-semibold text-fg sm:text-3xl">
+          Ready to design your system?
+        </h2>
+        <Link
+          href="/create"
+          className="mt-7 inline-block bg-accent px-7 py-3 text-sm font-medium text-bg transition-opacity hover:opacity-90"
+        >
+          Start Building →
+        </Link>
+      </section>
+
+      <footer className="border-t border-edge px-6 py-6 text-center">
+        <span className="mono text-[11px] text-muted">
+          SystemForge — Transform ideas into software blueprints.
+        </span>
+      </footer>
+    </main>
+  );
+}
