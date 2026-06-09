@@ -1,7 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { motion, type Variants } from "framer-motion";
+
+// Shared reveal-on-scroll choreography.
+const reveal: Variants = {
+  hidden: { opacity: 0, y: 18 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } },
+};
+
+const stagger: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.07, delayChildren: 0.05 } },
+};
+
+const item: Variants = {
+  hidden: { opacity: 0, y: 14 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] } },
+};
+
+const viewport = { once: true, margin: "-80px" } as const;
 
 const FEATURES = [
   {
@@ -93,12 +111,17 @@ export default function HomePage() {
             for cost, risk, scaling, and more.
           </p>
           <div className="mt-9 flex items-center justify-center gap-3">
-            <Link
-              href="/create"
-              className="bg-accent px-6 py-3 text-sm font-medium text-bg transition-opacity hover:opacity-90"
-            >
-              Generate an Architecture →
-            </Link>
+            <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
+              <Link
+                href="/create"
+                className="group inline-flex items-center gap-1.5 bg-accent px-6 py-3 text-sm font-medium text-bg transition-opacity hover:opacity-90"
+              >
+                Generate an Architecture
+                <span className="transition-transform duration-200 group-hover:translate-x-1">
+                  →
+                </span>
+              </Link>
+            </motion.div>
           </div>
         </motion.div>
       </section>
@@ -106,12 +129,28 @@ export default function HomePage() {
       {/* Features */}
       <section className="border-t border-edge px-6 py-16">
         <div className="mx-auto max-w-5xl">
-          <div className="mono mb-8 text-[11px] tracking-widest text-muted uppercase">
+          <motion.div
+            variants={reveal}
+            initial="hidden"
+            whileInView="show"
+            viewport={viewport}
+            className="mono mb-8 text-[11px] tracking-widest text-muted uppercase"
+          >
             What it does
-          </div>
-          <div className="grid gap-px border border-edge bg-edge sm:grid-cols-2">
+          </motion.div>
+          <motion.div
+            variants={stagger}
+            initial="hidden"
+            whileInView="show"
+            viewport={viewport}
+            className="grid gap-px border border-edge bg-edge sm:grid-cols-2"
+          >
             {FEATURES.map((f) => (
-              <div key={f.tag} className="bg-panel p-7">
+              <motion.div
+                key={f.tag}
+                variants={item}
+                className="bg-panel p-7 transition-colors duration-200 hover:bg-panel-2"
+              >
                 <div className="mono mb-3 text-[11px] tracking-widest text-accent">
                   {f.tag}
                 </div>
@@ -119,15 +158,21 @@ export default function HomePage() {
                 <p className="mt-2 text-sm leading-relaxed text-muted">
                   {f.body}
                 </p>
-              </div>
+              </motion.div>
             ))}
-          </div>
+          </motion.div>
         </div>
       </section>
 
       {/* Agent ecosystem */}
       <section className="border-t border-edge px-6 py-16">
-        <div className="mx-auto max-w-5xl">
+        <motion.div
+          variants={reveal}
+          initial="hidden"
+          whileInView="show"
+          viewport={viewport}
+          className="mx-auto max-w-5xl"
+        >
           <div className="mono mb-2 text-[11px] tracking-widest text-muted uppercase">
             The Agent Ecosystem
           </div>
@@ -136,27 +181,49 @@ export default function HomePage() {
             you summon it on a node — keeping the interface calm and the analysis
             sharp.
           </p>
-          <div className="flex flex-wrap gap-2">
+          <motion.div
+            variants={stagger}
+            initial="hidden"
+            whileInView="show"
+            viewport={viewport}
+            className="flex flex-wrap gap-2"
+          >
             {AGENTS.map((a) => (
-              <span
+              <motion.span
                 key={a}
-                className="mono border border-edge bg-panel px-3 py-2 text-xs text-fg"
+                variants={item}
+                className="mono border border-edge bg-panel px-3 py-2 text-xs text-fg transition-colors duration-200 hover:border-accent hover:text-accent"
               >
                 {a}
-              </span>
+              </motion.span>
             ))}
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       </section>
 
       {/* Flagship interactive features */}
       <section className="border-t border-edge px-6 py-16">
         <div className="mx-auto max-w-5xl">
-          <div className="mono mb-8 text-[11px] tracking-widest text-accent uppercase">
+          <motion.div
+            variants={reveal}
+            initial="hidden"
+            whileInView="show"
+            viewport={viewport}
+            className="mono mb-8 text-[11px] tracking-widest text-accent uppercase"
+          >
             ◆ Flagship Features
-          </div>
-          <div className="grid gap-px border border-edge bg-edge md:grid-cols-2">
-            <div className="bg-panel p-7">
+          </motion.div>
+          <motion.div
+            variants={stagger}
+            initial="hidden"
+            whileInView="show"
+            viewport={viewport}
+            className="grid gap-px border border-edge bg-edge md:grid-cols-2"
+          >
+            <motion.div
+              variants={item}
+              className="bg-panel p-7 transition-colors duration-200 hover:bg-panel-2"
+            >
               <div className="mono mb-3 flex items-center gap-2 text-accent">
                 <span>⚖</span>
                 <span className="text-[11px] tracking-widest uppercase">
@@ -172,8 +239,11 @@ export default function HomePage() {
                 Product Manager argue it out, responding to each other, then a
                 Chief Architect delivers a verdict with tradeoffs.
               </p>
-            </div>
-            <div className="bg-panel p-7">
+            </motion.div>
+            <motion.div
+              variants={item}
+              className="bg-panel p-7 transition-colors duration-200 hover:bg-panel-2"
+            >
               <div className="mono mb-3 flex items-center gap-2 text-accent">
                 <span>◎</span>
                 <span className="text-[11px] tracking-widest uppercase">
@@ -189,41 +259,72 @@ export default function HomePage() {
                 can exploit, how to stand out, and a threat-level read on the
                 landscape.
               </p>
-            </div>
-          </div>
+            </motion.div>
+          </motion.div>
         </div>
       </section>
 
       {/* How it works */}
       <section className="border-t border-edge px-6 py-16">
         <div className="mx-auto max-w-5xl">
-          <div className="mono mb-8 text-[11px] tracking-widest text-muted uppercase">
+          <motion.div
+            variants={reveal}
+            initial="hidden"
+            whileInView="show"
+            viewport={viewport}
+            className="mono mb-8 text-[11px] tracking-widest text-muted uppercase"
+          >
             How it works
-          </div>
-          <div className="grid gap-6 sm:grid-cols-3">
+          </motion.div>
+          <motion.div
+            variants={stagger}
+            initial="hidden"
+            whileInView="show"
+            viewport={viewport}
+            className="grid gap-6 sm:grid-cols-3"
+          >
             {STEPS.map((s) => (
-              <div key={s.n} className="border-l-2 border-accent pl-4">
+              <motion.div
+                key={s.n}
+                variants={item}
+                className="border-l-2 border-accent pl-4"
+              >
                 <div className="mono text-2xl font-semibold text-fg">{s.n}</div>
                 <div className="mt-1 text-sm font-medium text-fg">{s.t}</div>
                 <div className="mt-1 text-sm text-muted">{s.d}</div>
-              </div>
+              </motion.div>
             ))}
-          </div>
+          </motion.div>
         </div>
       </section>
 
       {/* CTA */}
-      <section className="border-t border-edge px-6 py-20 text-center">
+      <motion.section
+        variants={reveal}
+        initial="hidden"
+        whileInView="show"
+        viewport={viewport}
+        className="border-t border-edge px-6 py-20 text-center"
+      >
         <h2 className="text-2xl font-semibold text-fg sm:text-3xl">
           Ready to design your system?
         </h2>
-        <Link
-          href="/create"
-          className="mt-7 inline-block bg-accent px-7 py-3 text-sm font-medium text-bg transition-opacity hover:opacity-90"
+        <motion.div
+          whileHover={{ scale: 1.03 }}
+          whileTap={{ scale: 0.97 }}
+          className="mt-7 inline-block"
         >
-          Start Building →
-        </Link>
-      </section>
+          <Link
+            href="/create"
+            className="group inline-flex items-center gap-1.5 bg-accent px-7 py-3 text-sm font-medium text-bg transition-opacity hover:opacity-90"
+          >
+            Start Building
+            <span className="transition-transform duration-200 group-hover:translate-x-1">
+              →
+            </span>
+          </Link>
+        </motion.div>
+      </motion.section>
 
       <footer className="border-t border-edge px-6 py-6 text-center">
         <span className="mono text-[11px] text-muted">

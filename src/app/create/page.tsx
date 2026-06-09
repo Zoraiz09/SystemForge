@@ -95,29 +95,53 @@ export default function CreatePage() {
           />
           <div className="flex items-center justify-between gap-3 px-1 pt-1">
             <span className="mono text-[11px] text-muted">⌘/Ctrl + ↵</span>
-            <button
+            <motion.button
               onClick={generate}
               disabled={loading || !idea.trim()}
+              whileHover={{ scale: idea.trim() && !loading ? 1.03 : 1 }}
+              whileTap={{ scale: idea.trim() && !loading ? 0.97 : 1 }}
               className="bg-accent px-5 py-2.5 text-sm font-medium text-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {loading ? "Generating…" : "Generate Architecture"}
-            </button>
+            </motion.button>
           </div>
         </div>
 
-        {error && <p className="mono mt-3 text-xs text-red-400">{error}</p>}
+        <AnimatePresence>
+          {error && (
+            <motion.p
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="mono mt-3 text-xs text-red-400"
+            >
+              {error}
+            </motion.p>
+          )}
+        </AnimatePresence>
 
-        <div className="mt-5 flex flex-wrap gap-2">
+        <motion.div
+          variants={{ show: { transition: { staggerChildren: 0.06, delayChildren: 0.2 } } }}
+          initial="hidden"
+          animate="show"
+          className="mt-5 flex flex-wrap gap-2"
+        >
           {EXAMPLES.map((ex) => (
-            <button
+            <motion.button
               key={ex}
+              variants={{
+                hidden: { opacity: 0, y: 6 },
+                show: { opacity: 1, y: 0 },
+              }}
+              whileHover={{ y: -2 }}
+              whileTap={{ scale: 0.97 }}
               onClick={() => setIdea(ex)}
               className="mono border border-edge px-3 py-1.5 text-xs text-muted transition-colors hover:border-edge-strong hover:text-fg"
             >
               {ex}
-            </button>
+            </motion.button>
           ))}
-        </div>
+        </motion.div>
       </motion.div>
 
       {/* Full-screen generating overlay */}

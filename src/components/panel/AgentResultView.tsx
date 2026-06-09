@@ -6,16 +6,21 @@ import type { AgentResult } from "@/lib/types";
 export function AgentResultView({ result }: { result: AgentResult }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25 }}
+      initial="hidden"
+      animate="show"
+      variants={{ show: { transition: { staggerChildren: 0.07 } } }}
       className="space-y-4"
     >
       {result.summary && (
-        <p className="text-sm leading-relaxed text-fg">{result.summary}</p>
+        <motion.p
+          variants={sectionVar}
+          className="text-sm leading-relaxed text-fg"
+        >
+          {result.summary}
+        </motion.p>
       )}
       {result.sections.map((section, i) => (
-        <div key={i} className="border border-edge bg-bg">
+        <motion.div key={i} variants={sectionVar} className="border border-edge bg-bg">
           <div className="mono border-b border-edge px-3 py-2 text-[11px] tracking-widest text-accent uppercase">
             {section.heading}
           </div>
@@ -57,8 +62,13 @@ export function AgentResultView({ result }: { result: AgentResult }) {
               </ul>
             )}
           </div>
-        </div>
+        </motion.div>
       ))}
     </motion.div>
   );
 }
+
+const sectionVar = {
+  hidden: { opacity: 0, y: 8 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.3, ease: [0.22, 1, 0.36, 1] } },
+} as const;

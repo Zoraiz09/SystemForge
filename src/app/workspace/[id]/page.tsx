@@ -65,9 +65,12 @@ export default function WorkspacePage() {
           <Link
             href="/create"
             aria-label="Back to create"
-            className="mono flex h-7 items-center gap-1.5 border border-edge px-2.5 text-[11px] text-muted transition-colors hover:border-edge-strong hover:text-fg"
+            className="group mono flex h-7 items-center gap-1.5 border border-edge px-2.5 text-[11px] text-muted transition-colors hover:border-edge-strong hover:text-fg"
           >
-            ← New
+            <span className="transition-transform duration-200 group-hover:-translate-x-0.5">
+              ←
+            </span>
+            New
           </Link>
           <Link
             href="/"

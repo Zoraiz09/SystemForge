@@ -94,26 +94,30 @@ function Content({
 }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
+      initial="hidden"
+      animate="show"
+      variants={{ show: { transition: { staggerChildren: 0.08 } } }}
       className="space-y-6"
     >
       {/* Overall gauge */}
-      <div className="flex items-center gap-5">
+      <motion.div
+        variants={fadeUp}
+        className="flex items-center gap-5"
+      >
         <Gauge value={score.overall} grade={score.grade} />
         <p className="text-[13px] leading-relaxed text-fg">{score.summary}</p>
-      </div>
+      </motion.div>
 
       {/* Dimensions */}
       <div className="space-y-4">
-        {score.dimensions.map((d) => (
-          <DimensionBar key={d.name} d={d} />
+        {score.dimensions.map((d, i) => (
+          <DimensionBar key={d.name} d={d} index={i} />
         ))}
       </div>
 
       {/* Recommendations */}
       {score.recommendations.length > 0 && (
-        <div>
+        <motion.div variants={fadeUp}>
           <div className="mono mb-2 text-[11px] tracking-widest text-accent uppercase">
             Raise the Score
           </div>
@@ -128,18 +132,25 @@ function Content({
               </li>
             ))}
           </ul>
-        </div>
+        </motion.div>
       )}
 
-      <button
+      <motion.button
+        variants={fadeUp}
         onClick={onRerun}
+        whileTap={{ scale: 0.98 }}
         className="mono w-full border border-edge px-3 py-2 text-[11px] text-muted transition-colors hover:border-accent hover:text-fg"
       >
         ↻ Re-grade
-      </button>
+      </motion.button>
     </motion.div>
   );
 }
+
+const fadeUp = {
+  hidden: { opacity: 0, y: 10 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] } },
+} as const;
 
 function Gauge({ value, grade }: { value: number; grade: string }) {
   const r = 38;
@@ -156,7 +167,7 @@ function Gauge({ value, grade }: { value: number; grade: string }) {
           stroke="var(--edge-strong)"
           strokeWidth="7"
         />
-        <circle
+        <motion.circle
           cx="50"
           cy="50"
           r={r}
@@ -164,11 +175,21 @@ function Gauge({ value, grade }: { value: number; grade: string }) {
           stroke="var(--accent)"
           strokeWidth="7"
           strokeLinecap="round"
-          strokeDasharray={`${dash} ${c}`}
+          strokeDasharray={c}
+          initial={{ strokeDashoffset: c }}
+          animate={{ strokeDashoffset: c - dash }}
+          transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1], delay: 0.15 }}
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-2xl font-semibold text-fg">{value}</span>
+        <motion.span
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.5 }}
+          className="text-2xl font-semibold text-fg"
+        >
+          {value}
+        </motion.span>
         <span className="mono text-[10px] tracking-widest text-accent uppercase">
           Grade {grade}
         </span>
@@ -177,18 +198,27 @@ function Gauge({ value, grade }: { value: number; grade: string }) {
   );
 }
 
-function DimensionBar({ d }: { d: ScoreDimension }) {
+function DimensionBar({ d, index }: { d: ScoreDimension; index: number }) {
   return (
-    <div>
+    <motion.div variants={fadeUp}>
       <div className="mb-1 flex items-baseline justify-between">
         <span className="text-[13px] font-medium text-fg">{d.name}</span>
         <span className="mono text-[12px] text-muted">{d.score}/100</span>
       </div>
       <div className="h-1.5 w-full bg-edge-strong">
-        <div className="h-full bg-accent" style={{ width: `${d.score}%` }} />
+        <motion.div
+          className="h-full bg-accent"
+          initial={{ width: 0 }}
+          animate={{ width: `${d.score}%` }}
+          transition={{
+            duration: 0.7,
+            ease: [0.22, 1, 0.36, 1],
+            delay: 0.2 + index * 0.08,
+          }}
+        />
       </div>
       <p className="mt-1 text-[12px] leading-relaxed text-muted">{d.rationale}</p>
-    </div>
+    </motion.div>
   );
 }
 

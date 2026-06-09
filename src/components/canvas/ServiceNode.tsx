@@ -20,12 +20,11 @@ function ServiceNodeImpl({ data, selected }: NodeProps) {
   return (
     <div
       className={[
-        "group w-[210px] border bg-panel px-3 py-2.5 transition-colors",
+        "sf-rise lift group w-[210px] border bg-panel px-3 py-2.5",
         selected
-          ? "border-accent"
-          : "border-edge hover:border-edge-strong",
+          ? "sf-glow border-accent"
+          : "border-edge hover:border-edge-strong hover:shadow-[0_4px_18px_-6px_rgba(0,0,0,0.6)]",
       ].join(" ")}
-      style={selected ? { boxShadow: "0 0 0 1px var(--accent)" } : undefined}
     >
       <Handle type="target" position={Position.Top} />
       <div className="flex items-center justify-between">

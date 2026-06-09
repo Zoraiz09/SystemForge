@@ -97,12 +97,13 @@ function Content({
 }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
+      initial="hidden"
+      animate="show"
+      variants={{ show: { transition: { staggerChildren: 0.08 } } }}
       className="space-y-5"
     >
       {/* Overview + threat gauge */}
-      <div>
+      <motion.div variants={fadeUp}>
         <p className="text-sm leading-relaxed text-fg">{analysis.overview}</p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <span className="mono border border-edge px-2 py-1 text-[11px] text-muted">
@@ -113,30 +114,33 @@ function Content({
         <p className="mt-2 text-[12px] leading-relaxed text-muted">
           {analysis.threatRationale}
         </p>
-      </div>
+      </motion.div>
 
       {/* Competitors */}
-      <div>
+      <motion.div variants={fadeUp}>
         <div className="mono mb-2 text-[11px] tracking-widest text-accent uppercase">
           Competitive Landscape
         </div>
         <div className="space-y-3">
           {analysis.competitors.map((c, i) => (
-            <CompetitorCard key={i} c={c} />
+            <CompetitorCard key={i} c={c} index={i} />
           ))}
         </div>
-      </div>
+      </motion.div>
 
       {/* Gap */}
-      <div className="border border-accent/50 bg-accent-dim p-4">
+      <motion.div
+        variants={fadeUp}
+        className="border border-accent/50 bg-accent-dim p-4"
+      >
         <div className="mono mb-1 text-[11px] tracking-widest text-accent uppercase">
           The Opening
         </div>
         <p className="text-[13px] leading-relaxed text-fg">{analysis.gap}</p>
-      </div>
+      </motion.div>
 
       {/* Differentiation */}
-      <div>
+      <motion.div variants={fadeUp}>
         <div className="mono mb-2 text-[11px] tracking-widest text-muted uppercase">
           How You Stand Out
         </div>
@@ -151,21 +155,33 @@ function Content({
             </li>
           ))}
         </ul>
-      </div>
+      </motion.div>
 
-      <button
+      <motion.button
+        variants={fadeUp}
         onClick={onRerun}
+        whileTap={{ scale: 0.98 }}
         className="mono w-full border border-edge px-3 py-2 text-[11px] text-muted transition-colors hover:border-accent hover:text-fg"
       >
         ↻ Re-run analysis
-      </button>
+      </motion.button>
     </motion.div>
   );
 }
 
-function CompetitorCard({ c }: { c: Competitor }) {
+const fadeUp = {
+  hidden: { opacity: 0, y: 10 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] } },
+} as const;
+
+function CompetitorCard({ c, index }: { c: Competitor; index: number }) {
   return (
-    <div className="border border-edge bg-bg p-3.5">
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3, delay: index * 0.05 }}
+      className="border border-edge bg-bg p-3.5 transition-colors duration-200 hover:border-edge-strong"
+    >
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-semibold text-fg">{c.name}</span>
         <span className="mono shrink-0 border border-edge px-1.5 py-0.5 text-[10px] tracking-wide text-muted uppercase">
@@ -181,7 +197,7 @@ function CompetitorCard({ c }: { c: Competitor }) {
         <MiniList title="Strengths" items={c.strengths} marker="+" accent />
         <MiniList title="Weaknesses" items={c.weaknesses} marker="–" />
       </div>
-    </div>
+    </motion.div>
   );
 }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence, motion } from "framer-motion";
 import { analysisKey, useWorkspace } from "@/lib/store";
 import { AGENT_LABELS } from "@/lib/prompts";
 import type { AgentType, ArchNode } from "@/lib/types";
@@ -37,116 +38,113 @@ export function ContextPanel() {
     <aside className="flex h-full flex-col border-l border-edge bg-panel">
       {/* Header */}
       <div className="border-b border-edge px-5 py-4">
-        {node ? (
-          <>
-            <div className="mono text-[11px] tracking-widest text-accent uppercase">
-              {node.kind}
-            </div>
-            <h2 className="mt-1 text-base font-semibold text-fg">
-              {node.label}
-            </h2>
-          </>
-        ) : (
-          <>
-            <div className="mono text-[11px] tracking-widest text-muted uppercase">
-              System Overview
-            </div>
-            <h2 className="mt-1 truncate text-base font-semibold text-fg">
-              {project.architecture.projectName}
-            </h2>
-          </>
-        )}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={node ? node.id : "system"}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.18 }}
+          >
+            {node ? (
+              <>
+                <div className="mono text-[11px] tracking-widest text-accent uppercase">
+                  {node.kind}
+                </div>
+                <h2 className="mt-1 text-base font-semibold text-fg">
+                  {node.label}
+                </h2>
+              </>
+            ) : (
+              <>
+                <div className="mono text-[11px] tracking-widest text-muted uppercase">
+                  System Overview
+                </div>
+                <h2 className="mt-1 truncate text-base font-semibold text-fg">
+                  {project.architecture.projectName}
+                </h2>
+              </>
+            )}
+          </motion.div>
+        </AnimatePresence>
       </div>
 
       <div className="flex-1 overflow-y-auto px-5 py-5">
         {/* Node detail block */}
-        {node ? (
-          <div className="space-y-4">
-            <Field label="Purpose" value={node.purpose} />
-            <Field label="Complexity" value={node.complexity} mono />
-            <Field
-              label="Recommended Stack"
-              value={node.recommendedStack.join(", ") || "—"}
-              mono
-            />
-            <Field
-              label="Dependencies"
-              value={
-                node.dependencies.length
-                  ? node.dependencies
-                      .map(
-                        (d) =>
-                          project.architecture.nodes.find((n) => n.id === d)
-                            ?.label ?? d,
-                      )
-                      .join(", ")
-                  : "None"
-              }
-              mono
-            />
-          </div>
-        ) : (
-          <p className="text-[13px] leading-relaxed text-muted">
-            {project.architecture.summary}
-          </p>
-        )}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={node ? node.id : "summary"}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.2 }}
+          >
+            {node ? (
+              <div className="space-y-4">
+                <Field label="Purpose" value={node.purpose} />
+                <Field label="Complexity" value={node.complexity} mono />
+                <Field
+                  label="Recommended Stack"
+                  value={node.recommendedStack.join(", ") || "—"}
+                  mono
+                />
+                <Field
+                  label="Dependencies"
+                  value={
+                    node.dependencies.length
+                      ? node.dependencies
+                          .map(
+                            (d) =>
+                              project.architecture.nodes.find((n) => n.id === d)
+                                ?.label ?? d,
+                          )
+                          .join(", ")
+                      : "None"
+                  }
+                  mono
+                />
+              </div>
+            ) : (
+              <p className="text-[13px] leading-relaxed text-muted">
+                {project.architecture.summary}
+              </p>
+            )}
+          </motion.div>
+        </AnimatePresence>
 
-        {/* Architecture Council — flagship multi-agent feature */}
-        <button
-          onClick={openCouncil}
-          className="group mono mt-7 flex w-full items-center justify-between border border-accent/50 bg-accent-dim px-3 py-3 text-left text-xs text-fg transition-colors hover:border-accent"
-        >
-          <span className="flex items-center gap-2">
-            <span className="text-accent">⚖</span>
-            Convene Architecture Council
-          </span>
-          <span className="text-accent transition-transform group-hover:translate-x-0.5">
-            →
-          </span>
-        </button>
-        <p className="mono mt-1.5 text-[10px] leading-relaxed text-muted/70">
-          Have the specialists debate a design decision and reach a verdict.
-        </p>
-
-        {/* Market & Competition — dedicated competitive analysis */}
-        <button
-          onClick={() => runMarket()}
-          className="group mono mt-3 flex w-full items-center justify-between border border-accent/50 bg-accent-dim px-3 py-3 text-left text-xs text-fg transition-colors hover:border-accent"
-        >
-          <span className="flex items-center gap-2">
-            <span className="text-accent">◎</span>
-            Market &amp; Competition
-          </span>
-          <span className="text-accent transition-transform group-hover:translate-x-0.5">
-            →
-          </span>
-        </button>
-        <p className="mono mt-1.5 text-[10px] leading-relaxed text-muted/70">
-          See the competitors you&apos;d face in Pakistan and where you can win.
-        </p>
-
-        {/* Architecture Score — graded evaluation */}
-        <button
-          onClick={() => runScore()}
-          className="group mono mt-3 flex w-full items-center justify-between border border-accent/50 bg-accent-dim px-3 py-3 text-left text-xs text-fg transition-colors hover:border-accent"
-        >
-          <span className="flex items-center gap-2">
-            <span className="text-accent">★</span>
-            Architecture Score
-          </span>
-          <span className="text-accent transition-transform group-hover:translate-x-0.5">
-            →
-          </span>
-        </button>
-        <p className="mono mt-1.5 text-[10px] leading-relaxed text-muted/70">
-          Grade scalability, security, maintainability &amp; cost efficiency.
-        </p>
+        {/* Flagship features */}
+        <div className="mt-7 space-y-3">
+          <FlagshipButton
+            icon="⚖"
+            label="Convene Architecture Council"
+            hint="Have the specialists debate a design decision and reach a verdict."
+            onClick={openCouncil}
+          />
+          <FlagshipButton
+            icon="◎"
+            label="Market & Competition"
+            hint="See the competitors you'd face in Pakistan and where you can win."
+            onClick={() => runMarket()}
+          />
+          <FlagshipButton
+            icon="★"
+            label="Architecture Score"
+            hint="Grade scalability, security, maintainability & cost efficiency."
+            onClick={() => runScore()}
+          />
+        </div>
 
         {/* Actions */}
         <div className="mono mt-7 mb-3 text-[11px] tracking-widest text-muted uppercase">
           Generate Insights
         </div>
-        <div className="flex flex-col gap-2">
+        <motion.div
+          className="flex flex-col gap-2"
+          variants={{ show: { transition: { staggerChildren: 0.05 } } }}
+          initial="hidden"
+          animate="show"
+          key={scopeId ?? "system"}
+        >
           {agents.map((agent) => {
             const key = analysisKey(agent, scopeId);
             const isPending = pending[key];
@@ -154,8 +152,14 @@ export function ContextPanel() {
             const isActive =
               active?.agent === agent && active?.scopeId === scopeId;
             return (
-              <button
+              <motion.button
                 key={agent}
+                variants={{
+                  hidden: { opacity: 0, x: 8 },
+                  show: { opacity: 1, x: 0 },
+                }}
+                whileHover={{ x: 2 }}
+                whileTap={{ scale: 0.98 }}
                 onClick={() => runAgent(agent)}
                 disabled={isPending}
                 className={[
@@ -173,10 +177,10 @@ export function ContextPanel() {
                 ) : (
                   <span className="text-edge-strong">→</span>
                 )}
-              </button>
+              </motion.button>
             );
           })}
-        </div>
+        </motion.div>
 
         {!node && (
           <p className="mono mt-5 text-[11px] leading-relaxed text-muted/70">
@@ -185,6 +189,40 @@ export function ContextPanel() {
         )}
       </div>
     </aside>
+  );
+}
+
+function FlagshipButton({
+  icon,
+  label,
+  hint,
+  onClick,
+}: {
+  icon: string;
+  label: string;
+  hint: string;
+  onClick: () => void;
+}) {
+  return (
+    <div>
+      <motion.button
+        onClick={onClick}
+        whileHover={{ x: 2 }}
+        whileTap={{ scale: 0.98 }}
+        className="group mono flex w-full items-center justify-between border border-accent/50 bg-accent-dim px-3 py-3 text-left text-xs text-fg transition-colors hover:border-accent"
+      >
+        <span className="flex items-center gap-2">
+          <span className="text-accent">{icon}</span>
+          {label}
+        </span>
+        <span className="text-accent transition-transform group-hover:translate-x-0.5">
+          →
+        </span>
+      </motion.button>
+      <p className="mono mt-1.5 text-[10px] leading-relaxed text-muted/70">
+        {hint}
+      </p>
+    </div>
   );
 }
 
