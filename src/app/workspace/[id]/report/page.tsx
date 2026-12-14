@@ -5,10 +5,14 @@ import { useParams, useRouter } from "next/navigation";
 import { useWorkspace } from "@/lib/store";
 import { getProject } from "@/lib/persistence";
 import { AGENT_LABELS } from "@/lib/prompts";
-import { downloadReportPdf } from "@/lib/reportPdf";
+import { downloadReportPdf, reportPdfBlob } from "@/lib/reportPdf";
+import { useAuth } from "@/lib/auth";
+import { getCloudProject, uploadReport } from "@/lib/cloudProjects";
+import { formatPkr, formatUsd, PROVIDER_LABELS, PROVIDERS } from "@/lib/cloud";
 import type {
   AgentResult,
   AgentType,
+  CloudPlan,
   Competitor,
   MarketAnalysis,
   Project,
@@ -33,6 +37,25 @@ export default function ReportPage() {
     storeProject?.id === id ? storeProject : null,
   );
   const [downloading, setDownloading] = useState(false);
+  const { user, ready } = useAuth();
+  const [uploading, setUploading] = useState(false);
+  const [shareUrl, setShareUrl] = useState<string | null>(null);
+  const [shareError, setShareError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  async function handleUpload() {
+    if (!project || uploading) return;
+    setUploading(true);
+    setShareError(null);
+    try {
+      const blob = await reportPdfBlob(project);
+      setShareUrl(await uploadReport(project.id, blob));
+    } catch (e) {
+      setShareError(e instanceof Error ? e.message : "Upload failed");
+    } finally {
+      setUploading(false);
+    }
+  }
 
   async function handleDownload() {
     if (!project || downloading) return;
@@ -47,9 +70,20 @@ export default function ReportPage() {
   useEffect(() => {
     if (project?.id === id) return;
     const stored = getProject(id);
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (stored) setProject(stored);
-  }, [id, project]);
+    if (stored) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setProject(stored);
+      return;
+    }
+    if (!ready || !user) return;
+    let cancelled = false;
+    getCloudProject(id).then((p) => {
+      if (!cancelled && p) setProject(p);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [id, project, ready, user]);
 
   if (!project) {
     return (
@@ -77,9 +111,26 @@ export default function ReportPage() {
           ← Back to workspace
         </button>
         <div className="flex items-center gap-3">
-          <span className="hidden text-xs text-neutral-500 sm:inline">
+          <span className="hidden text-xs text-neutral-500 lg:inline">
             Preview below · download for the formatted PDF
           </span>
+          {user && (
+            <button
+              onClick={handleUpload}
+              disabled={uploading}
+              title="Upload the PDF to Supabase Storage and get a share link (valid 7 days)"
+              className="flex items-center gap-2 rounded border border-emerald-700 px-4 py-2 text-xs font-medium text-emerald-800 transition-colors hover:bg-emerald-50 disabled:opacity-60"
+            >
+              {uploading ? (
+                <>
+                  <span className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-emerald-700 border-t-transparent" />
+                  Uploading…
+                </>
+              ) : (
+                <>☁ Save &amp; share link</>
+              )}
+            </button>
+          )}
           <button
             onClick={handleDownload}
             disabled={downloading}
@@ -97,6 +148,37 @@ export default function ReportPage() {
         </div>
       </div>
 
+      {(shareUrl || shareError) && (
+        <div className="mx-auto mt-4 flex max-w-[820px] items-center gap-3 rounded border border-neutral-300 bg-white px-4 py-3 text-xs print:hidden">
+          {shareError ? (
+            <span className="text-red-600">{shareError}</span>
+          ) : (
+            <>
+              <span className="shrink-0 font-semibold text-emerald-800">
+                Saved to cloud storage ✓
+              </span>
+              <input
+                readOnly
+                value={shareUrl ?? ""}
+                onFocus={(e) => e.currentTarget.select()}
+                className="min-w-0 flex-1 rounded border border-neutral-300 px-2 py-1 text-neutral-600"
+              />
+              <button
+                onClick={async () => {
+                  await navigator.clipboard.writeText(shareUrl ?? "");
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 1500);
+                }}
+                className="shrink-0 rounded border border-neutral-300 px-3 py-1 text-neutral-700 hover:border-neutral-500"
+              >
+                {copied ? "Copied" : "Copy link"}
+              </button>
+              <span className="hidden shrink-0 text-neutral-400 sm:inline">expires in 7 days</span>
+            </>
+          )}
+        </div>
+      )}
+
       {/* The document */}
       <article className="mx-auto max-w-[820px] bg-white px-12 py-12 print:max-w-none print:px-0 print:py-0">
         {/* Cover */}
@@ -113,6 +195,7 @@ export default function ReportPage() {
             {arch.nodes.length} components · {arch.connections.length} connections
             · {analyses.length} analyses
             {project.marketAnalysis ? " · market analysis included" : ""}
+            {project.cloudPlan ? " · cloud plan included" : ""}
           </p>
         </header>
 
@@ -238,6 +321,13 @@ export default function ReportPage() {
                 />
               ))}
             </div>
+          </Section>
+        )}
+
+        {/* Cloud */}
+        {project.cloudPlan && (
+          <Section title="Cloud Deployment Plan">
+            <CloudBlock plan={project.cloudPlan} />
           </Section>
         )}
 
@@ -423,6 +513,81 @@ function CompetitorRow({ c }: { c: Competitor }) {
           </ul>
         </div>
       </div>
+    </div>
+  );
+}
+
+function CloudBlock({ plan }: { plan: CloudPlan }) {
+  return (
+    <div className="space-y-4 text-sm text-neutral-700">
+      <p className="leading-relaxed">{plan.summary}</p>
+      <p className="text-xs text-neutral-600">
+        <strong>Deployment model:</strong> {plan.deploymentModel} cloud —{" "}
+        {plan.deploymentRationale}
+        <br />
+        <strong>Recommended provider:</strong>{" "}
+        {PROVIDER_LABELS[plan.recommendedProvider]} — {plan.providerRationale}
+        <br />
+        <strong>Region:</strong> {plan.region} — {plan.regionRationale}
+      </p>
+      <table className="w-full border-collapse text-xs">
+        <thead>
+          <tr className="border-b border-neutral-300 text-left text-neutral-500">
+            <th className="py-1 pr-2">Component</th>
+            <th className="py-1 pr-2">Model</th>
+            {PROVIDERS.map((p) => (
+              <th key={p} className="py-1 pr-2">
+                {PROVIDER_LABELS[p]}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {plan.mappings.map((m) => (
+            <tr key={m.nodeId} className="break-inside-avoid border-b border-neutral-200 align-top">
+              <td className="py-1.5 pr-2 font-semibold text-neutral-900">{m.nodeLabel}</td>
+              <td className="py-1.5 pr-2">{m.serviceModel}</td>
+              {PROVIDERS.map((p) => (
+                <td key={p} className="py-1.5 pr-2">
+                  {m[p]}
+                  <div className="text-neutral-500">{formatUsd(m.monthlyUsd[p])}/mo</div>
+                </td>
+              ))}
+            </tr>
+          ))}
+          <tr className="font-semibold text-neutral-900">
+            <td className="py-1.5 pr-2" colSpan={2}>
+              Total / month
+            </td>
+            {PROVIDERS.map((p) => (
+              <td key={p} className="py-1.5 pr-2">
+                {formatUsd(plan.totals[p])}
+                <div className="font-normal text-neutral-500">≈ {formatPkr(plan.totals[p])}</div>
+              </td>
+            ))}
+          </tr>
+        </tbody>
+      </table>
+      <div className="grid grid-cols-2 gap-6 text-xs">
+        <SimpleList title="Scaling strategy" items={plan.scalingStrategy} />
+        <SimpleList title="Security practices" items={plan.securityPractices} />
+        <SimpleList title="Provider is responsible for" items={plan.sharedResponsibility.provider} />
+        <SimpleList title="Team is responsible for" items={plan.sharedResponsibility.customer} />
+      </div>
+    </div>
+  );
+}
+
+function SimpleList({ title, items }: { title: string; items: string[] }) {
+  if (!items.length) return null;
+  return (
+    <div className="break-inside-avoid">
+      <div className="mb-1 font-semibold text-neutral-900">{title}</div>
+      <ul className="list-disc space-y-0.5 pl-4">
+        {items.map((it, i) => (
+          <li key={i}>{it}</li>
+        ))}
+      </ul>
     </div>
   );
 }

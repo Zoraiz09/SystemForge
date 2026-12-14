@@ -8,6 +8,7 @@ import type {
   Architecture,
   ArchitectureScore,
   ArchNode,
+  CloudPlan,
   MarketAnalysis,
   Project,
 } from "./types";
@@ -54,6 +55,10 @@ interface WorkspaceState {
   scoreOpen: boolean;
   scorePending: boolean;
   scoreError: string | null;
+  /** Cloud deployment plan drawer state. */
+  cloudOpen: boolean;
+  cloudPending: boolean;
+  cloudError: string | null;
 
   initProject: (idea: string, architecture: Architecture) => Project;
   loadProject: (project: Project) => void;
@@ -71,6 +76,9 @@ interface WorkspaceState {
   /** Run (or reveal cached) architecture score. */
   runScore: (force?: boolean) => Promise<void>;
   closeScore: () => void;
+  /** Run (or reveal cached) cloud deployment plan. */
+  runCloud: (force?: boolean) => Promise<void>;
+  closeCloud: () => void;
   /** Re-generate the architecture from the same idea, clearing analyses. */
   regenerate: () => Promise<void>;
 }
@@ -90,6 +98,9 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
   scoreOpen: false,
   scorePending: false,
   scoreError: null,
+  cloudOpen: false,
+  cloudPending: false,
+  cloudError: null,
 
   initProject: (idea, architecture) => {
     const now = Date.now();
@@ -111,6 +122,8 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
       marketError: null,
       scoreOpen: false,
       scoreError: null,
+      cloudOpen: false,
+      cloudError: null,
     });
     saveProject(project);
     return project;
@@ -124,6 +137,9 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
       errors: {},
       marketOpen: false,
       marketError: null,
+      scoreOpen: false,
+      cloudOpen: false,
+      cloudError: null,
     }),
 
   selectNode: (nodeId) => set({ selectedNodeId: nodeId }),
@@ -140,7 +156,12 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
     const key = analysisKey(agent, scopeId);
 
     // Always reveal the drawer for this analysis (and close the other drawers).
-    set({ active: { agent, scopeId }, marketOpen: false, scoreOpen: false });
+    set({
+      active: { agent, scopeId },
+      marketOpen: false,
+      scoreOpen: false,
+      cloudOpen: false,
+    });
 
     // Cached? just show it.
     if (project.analyses[key]) return;
@@ -194,7 +215,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
     const project = get().project;
     if (!project) return;
     // Reveal the market drawer (and close the other drawers).
-    set({ marketOpen: true, active: null, scoreOpen: false });
+    set({ marketOpen: true, active: null, scoreOpen: false, cloudOpen: false });
     if (project.marketAnalysis && !force) return;
 
     set({ marketPending: true, marketError: null });
@@ -229,7 +250,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
   runScore: async (force = false) => {
     const project = get().project;
     if (!project) return;
-    set({ scoreOpen: true, active: null, marketOpen: false });
+    set({ scoreOpen: true, active: null, marketOpen: false, cloudOpen: false });
     if (project.score && !force) return;
 
     set({ scorePending: true, scoreError: null });
@@ -260,6 +281,40 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
 
   closeScore: () => set({ scoreOpen: false }),
 
+  runCloud: async (force = false) => {
+    const project = get().project;
+    if (!project) return;
+    set({ cloudOpen: true, active: null, marketOpen: false, scoreOpen: false });
+    if (project.cloudPlan && !force) return;
+
+    set({ cloudPending: true, cloudError: null });
+    try {
+      const res = await fetch("/api/cloud", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          idea: project.idea,
+          architecture: project.architecture,
+        }),
+      });
+      if (!res.ok) throw new Error(await errorMessage(res));
+      const data = (await res.json()) as { plan: CloudPlan };
+      const current = get().project;
+      if (!current) return;
+      const updated: Project = { ...current, cloudPlan: data.plan };
+      set({ project: updated });
+      saveProject(updated);
+    } catch (e) {
+      set({
+        cloudError: e instanceof Error ? e.message : "Cloud planning failed",
+      });
+    } finally {
+      set({ cloudPending: false });
+    }
+  },
+
+  closeCloud: () => set({ cloudOpen: false }),
+
   regenerate: async () => {
     const project = get().project;
     if (!project || get().regenerating) return;
@@ -278,6 +333,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
         architecture: data.architecture,
         analyses: {}, // previous analyses are stale
         score: undefined, // score is architecture-level, so it's now stale
+        cloudPlan: undefined, // cloud plan maps nodes, so it's now stale
         // marketAnalysis is idea-level, so it survives an architecture regenerate
       };
       set({
@@ -287,6 +343,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
         errors: {},
         marketOpen: false,
         scoreOpen: false,
+        cloudOpen: false,
       });
       saveProject(updated);
     } catch {

@@ -121,6 +121,47 @@ export interface ArchitectureScore {
   recommendations: string[]; // concrete ways to raise the score
 }
 
+// ---- Cloud Deployment Plan ----
+
+export type CloudProvider = "aws" | "azure" | "gcp";
+
+/** Cloud service model a component is delivered as. */
+export type ServiceModel = "IaaS" | "PaaS" | "SaaS" | "FaaS";
+
+export type DeploymentModel = "Public" | "Private" | "Hybrid" | "Multi-cloud";
+
+export type ProviderCosts = Record<CloudProvider, number>;
+
+/** How one architecture node maps onto each major cloud provider. */
+export interface CloudMapping {
+  nodeId: string;
+  nodeLabel: string;
+  serviceModel: ServiceModel;
+  aws: string; // e.g. "Amazon RDS for PostgreSQL"
+  azure: string; // e.g. "Azure Database for PostgreSQL"
+  gcp: string; // e.g. "Cloud SQL for PostgreSQL"
+  /** Estimated monthly cost in USD for an MVP-scale workload. */
+  monthlyUsd: ProviderCosts;
+  note: string; // sizing assumption, one sentence
+}
+
+export interface CloudPlan {
+  summary: string;
+  deploymentModel: DeploymentModel;
+  deploymentRationale: string;
+  recommendedProvider: CloudProvider;
+  providerRationale: string;
+  region: string; // e.g. "Middle East (Bahrain) me-south-1"
+  regionRationale: string;
+  mappings: CloudMapping[];
+  /** Sum of mapping costs per provider (computed server-side). */
+  totals: ProviderCosts;
+  scalingStrategy: string[];
+  securityPractices: string[];
+  /** Shared-responsibility split: what the provider vs. the team owns. */
+  sharedResponsibility: { provider: string[]; customer: string[] };
+}
+
 // ---- Persistence ----
 
 export interface Project {
@@ -134,6 +175,8 @@ export interface Project {
   marketAnalysis?: MarketAnalysis;
   /** Cached architecture score (system-level, computed on demand). */
   score?: ArchitectureScore;
+  /** Cached cloud deployment plan (system-level, computed on demand). */
+  cloudPlan?: CloudPlan;
   createdAt: number;
   updatedAt: number;
 }

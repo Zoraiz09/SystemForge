@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { motion, type Variants } from "framer-motion";
+import { AuthButton } from "@/components/AuthButton";
 
 // Shared reveal-on-scroll choreography.
 const reveal: Variants = {
@@ -70,6 +71,7 @@ export default function HomePage() {
           SystemForge
         </div>
         <nav className="flex items-center gap-2">
+          <AuthButton />
           <Link
             href="/create"
             className="mono bg-accent px-3 py-1.5 text-[11px] font-medium text-bg transition-opacity hover:opacity-90"

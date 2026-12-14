@@ -1,4 +1,5 @@
 import { AGENT_LABELS } from "./prompts";
+import { formatPkr, formatUsd, PROVIDER_LABELS, PROVIDERS } from "./cloud";
 import type { AgentResult, AgentType, Project } from "./types";
 
 const ACCENT = "#047857"; // emerald-700
@@ -43,6 +44,21 @@ export async function downloadReportPdf(project: Project) {
   pdfMake.createPdf(dd).download(`${fileSlug(safe.name)}-report.pdf`);
 }
 
+/** Generate the report PDF as a Blob (for uploading to cloud storage). */
+export async function reportPdfBlob(project: Project): Promise<Blob> {
+  const pdfMakeModule = await import("pdfmake/build/pdfmake");
+  const pdfFontsModule = await import("pdfmake/build/vfs_fonts");
+  /* eslint-disable @typescript-eslint/no-explicit-any */
+  const pdfMake: any = (pdfMakeModule as any).default ?? pdfMakeModule;
+  const fonts: any = pdfFontsModule as any;
+  const vfs =
+    fonts.vfs ?? fonts.default?.vfs ?? fonts.pdfMake?.vfs ?? fonts.default?.pdfMake?.vfs;
+  if (vfs) pdfMake.vfs = vfs;
+  /* eslint-enable @typescript-eslint/no-explicit-any */
+  const safe: Project = JSON.parse(JSON.stringify(project));
+  return pdfMake.createPdf(buildDocDefinition(safe)).getBlob();
+}
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 function buildDocDefinition(project: Project): any {
   const arch = project.architecture;
@@ -57,7 +73,7 @@ function buildDocDefinition(project: Project): any {
     { text: arch.projectName, style: "title" },
     { text: project.idea, style: "subtitle" },
     {
-      text: `${arch.nodes.length} components  ·  ${arch.connections.length} connections  ·  ${Object.keys(project.analyses).length} analyses${project.marketAnalysis ? "  ·  market analysis included" : ""}`,
+      text: `${arch.nodes.length} components  ·  ${arch.connections.length} connections  ·  ${Object.keys(project.analyses).length} analyses${project.marketAnalysis ? "  ·  market analysis included" : ""}${project.cloudPlan ? "  ·  cloud plan included" : ""}`,
       style: "meta",
     },
     rule(INK, 1.4, 8),
@@ -160,6 +176,69 @@ function buildDocDefinition(project: Project): any {
         }
       });
     });
+  }
+
+  // ---- Cloud ----
+  if (project.cloudPlan) {
+    const c = project.cloudPlan;
+    content.push(sectionLabel("Cloud Deployment Plan"));
+    content.push({ text: c.summary, style: "body", margin: [0, 0, 0, 4] });
+    const kv = (k: string, v: string) => ({
+      text: [
+        { text: `${k}: `, bold: true, color: INK },
+        { text: v, color: MUTED },
+      ],
+      style: "body",
+      margin: [0, 0, 0, 2],
+    });
+    content.push(kv("Deployment model", `${c.deploymentModel} cloud — ${c.deploymentRationale}`));
+    content.push(kv("Recommended provider", `${PROVIDER_LABELS[c.recommendedProvider]} — ${c.providerRationale}`));
+    content.push(kv("Region", `${c.region} — ${c.regionRationale}`));
+
+    const cell = (text: any, opts: any = {}) => ({ text, style: "mini", ...opts });
+    content.push({
+      table: {
+        headerRows: 1,
+        widths: ["*", "auto", "*", "*", "*"],
+        body: [
+          [
+            cell("COMPONENT", { style: "miniHead" }),
+            cell("MODEL", { style: "miniHead" }),
+            ...PROVIDERS.map((p) => cell(PROVIDER_LABELS[p].toUpperCase(), { style: "miniHead" })),
+          ],
+          ...c.mappings.map((m) => [
+            cell(m.nodeLabel, { bold: true, color: INK }),
+            cell(m.serviceModel),
+            ...PROVIDERS.map((p) =>
+              cell([
+                { text: `${m[p]}\n` },
+                { text: `${formatUsd(m.monthlyUsd[p])}/mo`, color: MUTED },
+              ]),
+            ),
+          ]),
+          [
+            cell("Total / month", { bold: true, color: INK, colSpan: 2 }),
+            {},
+            ...PROVIDERS.map((p) =>
+              cell(`${formatUsd(c.totals[p])}  (≈ ${formatPkr(c.totals[p])})`, { bold: true, color: INK }),
+            ),
+          ],
+        ],
+      },
+      layout: "lightHorizontalLines",
+      margin: [0, 6, 0, 4],
+    });
+    const lists: [string, string[]][] = [
+      ["SCALING STRATEGY", c.scalingStrategy],
+      ["SECURITY PRACTICES", c.securityPractices],
+      ["PROVIDER IS RESPONSIBLE FOR", c.sharedResponsibility.provider],
+      ["TEAM IS RESPONSIBLE FOR", c.sharedResponsibility.customer],
+    ];
+    for (const [title, items] of lists) {
+      if (!items.length) continue;
+      content.push({ text: title, style: "sectionHead" });
+      content.push({ ul: items, style: "body" });
+    }
   }
 
   // ---- Market ----

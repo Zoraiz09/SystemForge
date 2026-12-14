@@ -24,6 +24,7 @@ export function ContextPanel() {
   const openCouncil = useWorkspace((s) => s.openCouncil);
   const runMarket = useWorkspace((s) => s.runMarket);
   const runScore = useWorkspace((s) => s.runScore);
+  const runCloud = useWorkspace((s) => s.runCloud);
 
   if (!project) return null;
 
@@ -114,6 +115,12 @@ export function ContextPanel() {
 
         {/* Flagship features */}
         <div className="mt-7 space-y-3">
+          <FlagshipButton
+            icon="☁"
+            label="Cloud Deployment Plan"
+            hint="Map every component to AWS, Azure & GCP, compare costs, export Terraform."
+            onClick={() => runCloud()}
+          />
           <FlagshipButton
             icon="⚖"
             label="Convene Architecture Council"

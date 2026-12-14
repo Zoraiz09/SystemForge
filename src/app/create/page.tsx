@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { useWorkspace } from "@/lib/store";
 import { BackButton } from "@/components/BackButton";
+import { AuthButton } from "@/components/AuthButton";
 import type { Architecture } from "@/lib/types";
 
 const EXAMPLES = [
@@ -49,6 +50,9 @@ export default function CreatePage() {
       {/* top-left back */}
       <div className="absolute top-5 left-5 z-10">
         <BackButton href="/" label="Home" />
+      </div>
+      <div className="absolute top-5 right-5 z-10">
+        <AuthButton />
       </div>
 
       {/* faint grid backdrop */}

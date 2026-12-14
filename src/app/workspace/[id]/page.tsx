@@ -5,11 +5,15 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useWorkspace } from "@/lib/store";
 import { getProject } from "@/lib/persistence";
+import { useAuth } from "@/lib/auth";
+import { getCloudProject, saveCloudProject } from "@/lib/cloudProjects";
+import { AuthButton } from "@/components/AuthButton";
 import { ArchitectureCanvas } from "@/components/canvas/ArchitectureCanvas";
 import { ContextPanel } from "@/components/panel/ContextPanel";
 import { AnalysisDrawer } from "@/components/panel/AnalysisDrawer";
 import { MarketDrawer } from "@/components/panel/MarketDrawer";
 import { ScoreDrawer } from "@/components/panel/ScoreDrawer";
+import { CloudDrawer } from "@/components/panel/CloudDrawer";
 import { CouncilModal } from "@/components/council/CouncilModal";
 
 export default function WorkspacePage() {
@@ -22,18 +26,40 @@ export default function WorkspacePage() {
   const regenerate = useWorkspace((s) => s.regenerate);
   const regenerating = useWorkspace((s) => s.regenerating);
   const [notFound, setNotFound] = useState(false);
+  const { user, ready } = useAuth();
 
-  // Re-hydrate from localStorage so a hard refresh / shared URL still works.
+  // Re-hydrate: sessionStorage first (fast, works signed out), then the
+  // user's cloud projects in Supabase (another device / a new session).
   useEffect(() => {
     if (project?.id === id) return;
-    const stored = getProject(id); // client-only localStorage read
+    const stored = getProject(id); // client-only sessionStorage read
     if (stored) {
       loadProject(stored);
-    } else {
+      return;
+    }
+    if (!ready) return; // wait for the auth check before deciding
+    if (!user) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setNotFound(true);
+      return;
     }
-  }, [id, project, loadProject]);
+    let cancelled = false;
+    getCloudProject(id).then((p) => {
+      if (cancelled) return;
+      if (p) loadProject(p);
+      else setNotFound(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [id, project, loadProject, ready, user]);
+
+  // A project made while signed out is saved to the cloud once you sign in.
+  const projectId = project?.id;
+  useEffect(() => {
+    const p = useWorkspace.getState().project;
+    if (user && p && p.id === projectId) void saveCloudProject(p);
+  }, [user, projectId]);
 
   if (notFound) {
     return (
@@ -85,6 +111,11 @@ export default function WorkspacePage() {
           </span>
         </div>
         <div className="flex items-center gap-3">
+          {ready && user && (
+            <span className="mono hidden text-[11px] text-accent md:inline" title="Synced to Supabase">
+              ☁ Saved
+            </span>
+          )}
           <span className="mono hidden text-[11px] text-muted lg:inline">
             {project.architecture.nodes.length} nodes ·{" "}
             {project.architecture.connections.length} connections
@@ -109,6 +140,7 @@ export default function WorkspacePage() {
               <>↻ Regenerate</>
             )}
           </button>
+          <AuthButton />
         </div>
       </header>
 
@@ -123,6 +155,7 @@ export default function WorkspacePage() {
         <AnalysisDrawer />
         <MarketDrawer />
         <ScoreDrawer />
+        <CloudDrawer />
       </div>
 
       <CouncilModal />

@@ -1,6 +1,8 @@
 import Groq from "groq-sdk";
 
-export const GROQ_MODEL = "llama-3.3-70b-versatile";
+// Override with the GROQ_MODEL env var if Groq retires this model
+// (list the models your key can use: GET https://api.groq.com/openai/v1/models).
+export const GROQ_MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
 
 let client: Groq | null = null;
 
@@ -31,7 +33,10 @@ export async function groqJSON<T>(
   const completion = await groq.chat.completions.create({
     model: GROQ_MODEL,
     temperature: opts.temperature ?? 0.4,
-    max_tokens: opts.maxTokens ?? 2048,
+    // gpt-oss models reason before answering; reasoning tokens count toward
+    // the limit, so keep effort low and leave headroom for the JSON itself.
+    ...(GROQ_MODEL.startsWith("openai/gpt-oss") ? { reasoning_effort: "low" as const } : {}),
+    max_tokens: (opts.maxTokens ?? 2048) + 2048,
     response_format: { type: "json_object" },
     messages: [
       { role: "system", content: system },

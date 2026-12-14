@@ -17,24 +17,40 @@ specialists for cost, risk, scaling, market competition, and more.
   NoSQL) and a Chief Architect delivers a verdict.
 - **Market & Competition** — competitor breakdown, the market gap, and how to win.
 - **Architecture Score** — graded on scalability, security, maintainability, cost.
+- **Cloud Deployment Plan** — maps every component to AWS, Azure & Google Cloud
+  services (IaaS/PaaS/SaaS/FaaS), compares monthly cloud costs, recommends a
+  deployment model and region, and exports **Terraform** + **Docker Compose**.
 - **PDF report** — download the full architecture + analyses as a PDF.
 
-No accounts, no tracking. The current project lives in `sessionStorage` and clears
+- **Cloud accounts** — sign in (Supabase Auth) and every project auto-saves to
+  Supabase Postgres; PDF reports upload to Supabase Storage with a share link.
+
+Without signing in, the current project lives in `sessionStorage` and clears
 when you close the tab.
 
 ## Tech stack
 
-Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS v4 ·
+Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS v4 · Supabase ·
 React Flow (`@xyflow/react`) · Zustand · Framer Motion · pdfmake ·
-Groq (`llama-3.3-70b-versatile`).
+Groq (`openai/gpt-oss-120b`, configurable via `GROQ_MODEL`).
 
 ## Run locally
 
 ```bash
 npm install
-cp .env.example .env.local   # then paste your Groq key into .env.local
+cp .env.example .env.local   # then paste your Groq key + Supabase keys
+# one time: run supabase/schema.sql in the Supabase SQL editor
 npm run dev                  # http://localhost:3000
 ```
+
+Or with Docker:
+
+```bash
+docker compose --env-file .env.local up --build    # http://localhost:3000  (health: /api/health)
+```
+
+See [docs/CLOUD-ARCHITECTURE.md](docs/CLOUD-ARCHITECTURE.md) for the cloud
+architecture, CI/CD pipeline and how to deploy the same image to AWS / GCP.
 
 Get a free Groq API key at <https://console.groq.com/keys>.
 Without a key, the app loads but every AI action shows
