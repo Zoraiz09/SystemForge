@@ -13,6 +13,10 @@ import type {
   Project,
 } from "./types";
 import { saveProject } from "./persistence";
+import { apiPost } from "./api";
+
+/** The architecture a cloud plan request is currently running for. */
+let cloudInflight: Architecture | null = null;
 
 export function analysisKey(agent: AgentType, nodeId?: string) {
   return `${nodeId ?? "__global__"}:${agent}`;
@@ -76,8 +80,11 @@ interface WorkspaceState {
   /** Run (or reveal cached) architecture score. */
   runScore: (force?: boolean) => Promise<void>;
   closeScore: () => void;
-  /** Run (or reveal cached) cloud deployment plan. */
-  runCloud: (force?: boolean) => Promise<void>;
+  /**
+   * Run (or reveal cached) cloud deployment plan. With reveal=false it is
+   * prepared in the background without opening the drawer.
+   */
+  runCloud: (force?: boolean, reveal?: boolean) => Promise<void>;
   closeCloud: () => void;
   /** Re-generate the architecture from the same idea, clearing analyses. */
   regenerate: () => Promise<void>;
@@ -123,13 +130,16 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
       scoreOpen: false,
       scoreError: null,
       cloudOpen: false,
+      cloudPending: false,
       cloudError: null,
     });
+    cloudInflight = null;
     saveProject(project);
     return project;
   },
 
-  loadProject: (project) =>
+  loadProject: (project) => {
+    cloudInflight = null;
     set({
       project,
       selectedNodeId: null,
@@ -139,8 +149,10 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
       marketError: null,
       scoreOpen: false,
       cloudOpen: false,
+      cloudPending: false,
       cloudError: null,
-    }),
+    });
+  },
 
   selectNode: (nodeId) => set({ selectedNodeId: nodeId }),
 
@@ -172,18 +184,14 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
     }));
 
     try {
-      const res = await fetch("/api/agent", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const res = await apiPost("/api/agent", {
           agent,
           idea: project.idea,
           architectureSummary: project.architecture.summary,
           nodeLabel: node?.label,
           nodePurpose: node?.purpose,
           nodeStack: node?.recommendedStack,
-        }),
-      });
+        });
       if (!res.ok) throw new Error(await errorMessage(res));
       const data = (await res.json()) as { result: AgentResult };
       const current = get().project;
@@ -220,14 +228,10 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
 
     set({ marketPending: true, marketError: null });
     try {
-      const res = await fetch("/api/market", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const res = await apiPost("/api/market", {
           idea: project.idea,
           summary: project.architecture.summary,
-        }),
-      });
+        });
       if (!res.ok) throw new Error(await errorMessage(res));
       const data = (await res.json()) as { analysis: MarketAnalysis };
       const current = get().project;
@@ -255,14 +259,10 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
 
     set({ scorePending: true, scoreError: null });
     try {
-      const res = await fetch("/api/score", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const res = await apiPost("/api/score", {
           idea: project.idea,
           architecture: project.architecture,
-        }),
-      });
+        });
       if (!res.ok) throw new Error(await errorMessage(res));
       const data = (await res.json()) as { score: ArchitectureScore };
       const current = get().project;
@@ -281,35 +281,44 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
 
   closeScore: () => set({ scoreOpen: false }),
 
-  runCloud: async (force = false) => {
+  runCloud: async (force = false, reveal = true) => {
     const project = get().project;
     if (!project) return;
-    set({ cloudOpen: true, active: null, marketOpen: false, scoreOpen: false });
+    if (reveal) {
+      set({ cloudOpen: true, active: null, marketOpen: false, scoreOpen: false });
+    }
+    const arch = project.architecture;
     if (project.cloudPlan && !force) return;
+    if (cloudInflight === arch) return; // already planning this architecture
 
+    cloudInflight = arch;
     set({ cloudPending: true, cloudError: null });
+    const isLatest = () => cloudInflight === arch;
     try {
-      const res = await fetch("/api/cloud", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          idea: project.idea,
-          architecture: project.architecture,
-        }),
+      const res = await apiPost("/api/cloud", {
+        idea: project.idea,
+        architecture: arch,
       });
       if (!res.ok) throw new Error(await errorMessage(res));
       const data = (await res.json()) as { plan: CloudPlan };
       const current = get().project;
-      if (!current) return;
+      // Background runs can finish after the user switched projects or
+      // regenerated the architecture; a plan for a stale one is discarded.
+      if (!isLatest() || !current || current.architecture !== arch) return;
       const updated: Project = { ...current, cloudPlan: data.plan };
       set({ project: updated });
       saveProject(updated);
     } catch (e) {
-      set({
-        cloudError: e instanceof Error ? e.message : "Cloud planning failed",
-      });
+      if (isLatest()) {
+        set({
+          cloudError: e instanceof Error ? e.message : "Cloud planning failed",
+        });
+      }
     } finally {
-      set({ cloudPending: false });
+      if (isLatest()) {
+        cloudInflight = null;
+        set({ cloudPending: false });
+      }
     }
   },
 
@@ -320,11 +329,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
     if (!project || get().regenerating) return;
     set({ regenerating: true });
     try {
-      const res = await fetch("/api/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idea: project.idea }),
-      });
+      const res = await apiPost("/api/generate", { idea: project.idea });
       if (!res.ok) throw new Error(await errorMessage(res));
       const data = (await res.json()) as { architecture: Architecture };
       const updated: Project = {
@@ -346,6 +351,8 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
         cloudOpen: false,
       });
       saveProject(updated);
+      // The new architecture needs a fresh cloud plan (prepared in background).
+      void get().runCloud(false, false);
     } catch {
       /* keep existing architecture on failure */
     } finally {

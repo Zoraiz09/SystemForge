@@ -34,11 +34,7 @@ export default function ProjectsPage() {
   }, []);
 
   useEffect(() => {
-    if (!ready) return;
-    if (!user) {
-      router.replace("/login");
-      return;
-    }
+    if (!ready || !user) return; // RequireAuth (layout) handles redirects
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void refresh();
   }, [ready, user, router, refresh]);

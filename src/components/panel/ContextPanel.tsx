@@ -3,7 +3,8 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { analysisKey, useWorkspace } from "@/lib/store";
 import { AGENT_LABELS } from "@/lib/prompts";
-import type { AgentType, ArchNode } from "@/lib/types";
+import { formatUsd, PROVIDER_LABELS, PROVIDERS } from "@/lib/cloud";
+import type { AgentType, ArchNode, CloudPlan } from "@/lib/types";
 
 // Which agents apply when a single node is selected vs. the whole system.
 const NODE_AGENTS: AgentType[] = ["cost", "risk", "scaling", "apis", "database"];
@@ -113,14 +114,11 @@ export function ContextPanel() {
           </motion.div>
         </AnimatePresence>
 
+        {/* Key feature: cloud deployment plan */}
+        <CloudCard nodeId={node?.id} onOpen={() => runCloud()} />
+
         {/* Flagship features */}
         <div className="mt-7 space-y-3">
-          <FlagshipButton
-            icon="☁"
-            label="Cloud Deployment Plan"
-            hint="Map every component to AWS, Azure & GCP, compare costs, export Terraform."
-            onClick={() => runCloud()}
-          />
           <FlagshipButton
             icon="⚖"
             label="Convene Architecture Council"
@@ -261,5 +259,70 @@ function Field({
 function Spinner() {
   return (
     <span className="inline-block h-3 w-3 animate-spin border border-accent border-t-transparent" />
+  );
+}
+
+function CloudCard({ nodeId, onOpen }: { nodeId?: string; onOpen: () => void }) {
+  const plan: CloudPlan | undefined = useWorkspace((s) => s.project?.cloudPlan);
+  const pending = useWorkspace((s) => s.cloudPending);
+  const error = useWorkspace((s) => s.cloudError);
+  const mapping = nodeId ? plan?.mappings.find((m) => m.nodeId === nodeId) : undefined;
+  const best = plan?.recommendedProvider;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="mt-7 border border-accent bg-accent-dim"
+    >
+      <div className="flex items-center justify-between border-b border-accent/40 px-3 py-2">
+        <span className="mono text-[10px] tracking-widest text-accent uppercase">
+          ☁ Key Feature
+        </span>
+        <span className="mono text-[10px] text-muted">
+          {plan ? "Ready" : pending ? "Preparing…" : error ? "Failed" : ""}
+        </span>
+      </div>
+      <div className="px-3 py-3">
+        <div className="text-sm font-semibold text-fg">Cloud Deployment Plan</div>
+        {mapping ? (
+          <div className="mt-2 space-y-1">
+            <div className="mono text-[10px] text-muted">
+              {mapping.nodeLabel} · {mapping.serviceModel}
+            </div>
+            {PROVIDERS.map((p) => (
+              <div key={p} className="mono flex justify-between gap-2 text-[11px]">
+                <span className={p === best ? "text-accent" : "text-muted"}>
+                  {PROVIDER_LABELS[p]}
+                </span>
+                <span className="truncate text-right text-fg" title={mapping[p]}>
+                  {mapping[p]}
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : plan && best ? (
+          <div className="mono mt-2 text-[11px] leading-relaxed text-muted">
+            Best fit <span className="text-fg">{PROVIDER_LABELS[best]}</span> ·{" "}
+            <span className="text-fg">{formatUsd(plan.totals[best])}/mo</span>
+            {plan.region && <div className="truncate">{plan.region}</div>}
+          </div>
+        ) : (
+          <p className="mono mt-1.5 text-[10px] leading-relaxed text-muted">
+            {pending
+              ? "Mapping your system onto AWS, Azure & Google Cloud…"
+              : "Map every component to AWS, Azure & GCP, compare costs, export Terraform."}
+          </p>
+        )}
+        <motion.button
+          onClick={onOpen}
+          whileTap={{ scale: 0.98 }}
+          className="mono mt-3 flex w-full items-center justify-between bg-accent px-3 py-2 text-[11px] font-medium text-bg transition-opacity hover:opacity-90"
+        >
+          {plan ? "Open plan, costs & Terraform" : pending ? "View progress" : "Generate cloud plan"}
+          <span>→</span>
+        </motion.button>
+      </div>
+    </motion.div>
   );
 }

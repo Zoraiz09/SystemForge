@@ -1,13 +1,17 @@
 # SystemForge
 
-**Transform ideas into software blueprints.**
+**From idea to a cloud-ready blueprint.**
 
-Describe the software you want to build, and SystemForge generates an interactive
-system architecture you can explore, analyze, and evolve — with on-demand AI
-specialists for cost, risk, scaling, market competition, and more.
+Describe the software you want to build. SystemForge designs its architecture,
+maps every component to AWS, Azure and Google Cloud, compares what each will
+cost, and generates the Terraform to deploy it — plus on-demand AI specialists
+for risk, scaling, market competition, and more.
 
 ## Features
 
+- **Cloud Deployment Plan (key feature)** — maps every component to AWS, Azure & Google Cloud
+  services (IaaS/PaaS/SaaS/FaaS), compares monthly cloud costs, recommends a
+  deployment model and region, and exports **Terraform** + **Docker Compose**.
 - **AI Architect** — turns a one-line idea into a full system architecture.
 - **Interactive canvas** — pan/zoom a live map of your system; click any node for
   its purpose, complexity, recommended stack, and dependencies.
@@ -17,16 +21,12 @@ specialists for cost, risk, scaling, market competition, and more.
   NoSQL) and a Chief Architect delivers a verdict.
 - **Market & Competition** — competitor breakdown, the market gap, and how to win.
 - **Architecture Score** — graded on scalability, security, maintainability, cost.
-- **Cloud Deployment Plan** — maps every component to AWS, Azure & Google Cloud
-  services (IaaS/PaaS/SaaS/FaaS), compares monthly cloud costs, recommends a
-  deployment model and region, and exports **Terraform** + **Docker Compose**.
 - **PDF report** — download the full architecture + analyses as a PDF.
-
 - **Cloud accounts** — sign in (Supabase Auth) and every project auto-saves to
   Supabase Postgres; PDF reports upload to Supabase Storage with a share link.
 
-Without signing in, the current project lives in `sessionStorage` and clears
-when you close the tab.
+Signing in is required to use the app; the AI API routes reject requests
+without a valid Supabase session (HTTP 401).
 
 ## Tech stack
 

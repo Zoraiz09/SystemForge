@@ -256,6 +256,13 @@ export default function ReportPage() {
           </Section>
         )}
 
+        {/* Cloud */}
+        {project.cloudPlan && (
+          <Section title="Cloud Deployment Plan">
+            <CloudBlock plan={project.cloudPlan} />
+          </Section>
+        )}
+
         {/* Architecture Score */}
         {project.score && (
           <Section title="Architecture Score">
@@ -321,13 +328,6 @@ export default function ReportPage() {
                 />
               ))}
             </div>
-          </Section>
-        )}
-
-        {/* Cloud */}
-        {project.cloudPlan && (
-          <Section title="Cloud Deployment Plan">
-            <CloudBlock plan={project.cloudPlan} />
           </Section>
         )}
 

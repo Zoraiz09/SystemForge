@@ -19,8 +19,11 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  // After sign-in, return to the page that sent us here (same-origin paths only).
   useEffect(() => {
-    if (user) router.replace("/projects");
+    if (!user) return;
+    const next = new URLSearchParams(window.location.search).get("next");
+    router.replace(next && next.startsWith("/") && !next.startsWith("//") ? next : "/create");
   }, [user, router]);
 
   async function submit(e: React.FormEvent) {
@@ -38,7 +41,7 @@ export default function LoginPage() {
         const { data, error } = await sb.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: `${window.location.origin}/projects` },
+          options: { emailRedirectTo: `${window.location.origin}/create` },
         });
         if (error) throw error;
         if (!data.session) {
@@ -72,7 +75,8 @@ export default function LoginPage() {
           {mode === "signin" ? "Sign in" : "Create an account"}
         </h1>
         <p className="mono mt-2 text-[12px] text-muted">
-          Save your architectures to the cloud and open them from any device.
+          An account is required to use SystemForge. Your architectures and cloud
+          plans are saved to your account and open from any device.
         </p>
 
         {!isSupabaseConfigured() ? (

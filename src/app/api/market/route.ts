@@ -1,9 +1,13 @@
 import { NextResponse } from "next/server";
+import { requireUser } from "@/lib/serverAuth";
 import { MARKET_SYSTEM, marketUser } from "@/lib/market";
 import { groqJSON, hasGroq, describeAiError } from "@/lib/groq";
 import type { Competitor, MarketAnalysis } from "@/lib/types";
 
 export async function POST(req: Request) {
+  const unauthorized = await requireUser(req);
+  if (unauthorized) return unauthorized;
+
   let idea = "";
   let summary = "";
   try {

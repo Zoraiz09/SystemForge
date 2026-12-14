@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireUser } from "@/lib/serverAuth";
 import {
   COUNCIL,
   memberSystem,
@@ -27,6 +28,9 @@ interface CouncilRequest {
 }
 
 export async function POST(req: Request) {
+  const unauthorized = await requireUser(req);
+  if (unauthorized) return unauthorized;
+
   let body: CouncilRequest;
   try {
     body = (await req.json()) as CouncilRequest;

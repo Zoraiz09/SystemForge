@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { useParams, useRouter } from "next/navigation";
 import { useWorkspace } from "@/lib/store";
 import { getProject } from "@/lib/persistence";
@@ -25,6 +26,9 @@ export default function WorkspacePage() {
   const loadProject = useWorkspace((s) => s.loadProject);
   const regenerate = useWorkspace((s) => s.regenerate);
   const regenerating = useWorkspace((s) => s.regenerating);
+  const runCloud = useWorkspace((s) => s.runCloud);
+  const cloudPending = useWorkspace((s) => s.cloudPending);
+  const hasCloudPlan = Boolean(project?.cloudPlan);
   const [notFound, setNotFound] = useState(false);
   const { user, ready } = useAuth();
 
@@ -54,8 +58,18 @@ export default function WorkspacePage() {
     };
   }, [id, project, loadProject, ready, user]);
 
-  // A project made while signed out is saved to the cloud once you sign in.
   const projectId = project?.id;
+
+  // The cloud deployment plan is the headline feature: prepare it in the
+  // background as soon as an architecture is open, so it's ready on click.
+  const autoPlanned = useRef<string | null>(null);
+  useEffect(() => {
+    if (!projectId || hasCloudPlan || autoPlanned.current === projectId) return;
+    autoPlanned.current = projectId;
+    void runCloud(false, false);
+  }, [projectId, hasCloudPlan, runCloud]);
+
+  // A project made while signed out is saved to the cloud once you sign in.
   useEffect(() => {
     const p = useWorkspace.getState().project;
     if (user && p && p.id === projectId) void saveCloudProject(p);
@@ -120,6 +134,18 @@ export default function WorkspacePage() {
             {project.architecture.nodes.length} nodes ·{" "}
             {project.architecture.connections.length} connections
           </span>
+          <motion.button
+            onClick={() => runCloud()}
+            whileTap={{ scale: 0.97 }}
+            className="mono flex h-7 items-center gap-2 bg-accent px-3 text-[11px] font-medium text-bg transition-opacity hover:opacity-90"
+          >
+            {cloudPending && !hasCloudPlan ? (
+              <span className="inline-block h-3 w-3 animate-spin border border-bg border-t-transparent" />
+            ) : (
+              <span>☁</span>
+            )}
+            Cloud Deployment Plan
+          </motion.button>
           <Link
             href={`/workspace/${project.id}/report`}
             className="mono flex h-7 items-center gap-2 border border-edge px-3 text-[11px] text-muted transition-colors hover:border-accent hover:text-fg"

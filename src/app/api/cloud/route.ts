@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireUser } from "@/lib/serverAuth";
 import { CLOUD_SYSTEM, cloudUser, PROVIDERS } from "@/lib/cloud";
 import { groqJSON, hasGroq, describeAiError } from "@/lib/groq";
 import type {
@@ -20,6 +21,9 @@ const DEPLOYMENT_MODELS: DeploymentModel[] = [
 ];
 
 export async function POST(req: Request) {
+  const unauthorized = await requireUser(req);
+  if (unauthorized) return unauthorized;
+
   let idea = "";
   let architecture: Architecture | null = null;
   try {

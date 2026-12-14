@@ -9,6 +9,7 @@ import {
   SUGGESTED_QUESTIONS,
 } from "@/lib/council";
 import type { CouncilArgument, CouncilVerdict } from "@/lib/types";
+import { apiPost } from "@/lib/api";
 
 type Phase = "idle" | "debating" | "verdict" | "done" | "error";
 
@@ -50,11 +51,7 @@ export function CouncilModal() {
   }, [open, handleClose]);
 
   async function turn(payload: Record<string, unknown>) {
-    const res = await fetch("/api/council", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
+    const res = await apiPost("/api/council", payload);
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
       throw new Error(body?.error || `Request failed (${res.status})`);

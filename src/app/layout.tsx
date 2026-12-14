@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SystemForge — Transform ideas into software blueprints",
+  title: "SystemForge — AI Cloud Architecture & Deployment Planner",
   description:
-    "Describe the software you want to build. SystemForge generates an interactive architecture you can explore, analyze, and evolve.",
+    "Describe the software you want to build. SystemForge designs its architecture, maps it to AWS, Azure and Google Cloud, compares costs and generates Terraform.",
 };
 
 export default function RootLayout({

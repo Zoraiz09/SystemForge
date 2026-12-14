@@ -44,6 +44,7 @@ flowchart LR
 | **Stateless design** | The API keeps no state between requests. Project state lives in the browser and in Supabase, which is why horizontal scaling is trivial. |
 | **Database as a Service** | Signed-in users' projects are saved to a managed Postgres database (Supabase) with automatic backups. There's no database server to run. |
 | **Identity as a Service** | Sign-up and sign-in are delegated to Supabase Auth. The browser holds a short-lived JWT that is refreshed automatically. |
+| **Authenticated APIs** | Login is compulsory. Every AI endpoint validates the caller's JWT with Supabase Auth (`src/lib/serverAuth.ts`) and returns HTTP 401 otherwise, so nobody can bypass the UI and spend the AI quota. |
 | **Multi-tenancy and isolation** | Postgres Row Level Security (`supabase/schema.sql`) ensures that every query only ever sees the signed-in user's rows, even though all users share one table. |
 | **Object storage and signed URLs** | PDF reports are uploaded to a private bucket under `<user id>/`. Sharing uses a signed URL that expires after 7 days. |
 | **Containerisation** | A multi-stage `Dockerfile` produces a small, non-root image using Next.js standalone output. `docker-compose.yml` runs it locally. |
@@ -56,9 +57,12 @@ flowchart LR
 | **Cloud cost modelling** | The *Cloud Deployment Plan* compares monthly cost on AWS vs Azure vs GCP for every component. |
 | **Shared responsibility model** | Each cloud plan lists what the provider secures and what the team must secure. |
 
-## 3. Cloud features inside the app
+## 3. Key feature: the Cloud Deployment Plan
 
-Open any workspace and click **☁ Cloud Deployment Plan**.
+The plan is generated automatically in the background as soon as an
+architecture opens. Click **☁ Cloud Deployment Plan** in the workspace header
+or side panel to see it. Clicking any component also shows its AWS, Azure and
+GCP service in the side panel.
 
 1. **Deployment plan (AI):** maps every component of the generated
    architecture to a concrete managed service on **AWS, Azure and Google
@@ -78,14 +82,14 @@ The cloud plan is also included in the report page and the PDF export.
 
 ### Cloud accounts and storage
 
-- **Sign in** (top-right) with email and password through Supabase Auth.
+- **Signing in is required** to use the app (email and password through Supabase Auth).
+  The landing page is public, but creating, viewing and analysing architectures is not.
 - Every project you create or analyse is **auto-saved** to Supabase Postgres
   (the workspace header shows ☁ Saved). **My Projects** lists them, and they
   open on any device.
 - On the report page, **☁ Save & share link** uploads the PDF to Supabase
   Storage and gives a share link that expires after 7 days.
-- Without signing in, the app still works and keeps the current project in the
-  browser tab only.
+
 
 ## 4. Running and deploying
 

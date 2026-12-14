@@ -122,62 +122,6 @@ function buildDocDefinition(project: Project): any {
     });
   }
 
-  // ---- Architecture Score ----
-  if (project.score) {
-    const sc = project.score;
-    content.push(sectionLabel("Architecture Score"));
-    content.push({
-      text: [
-        { text: `Overall ${sc.overall}/100`, bold: true, color: INK, fontSize: 13 },
-        { text: `    Grade ${sc.grade}`, bold: true, color: ACCENT },
-      ],
-      margin: [0, 0, 0, 2],
-    });
-    content.push({ text: sc.summary, style: "body", margin: [0, 0, 0, 4] });
-    sc.dimensions.forEach((d) => {
-      content.push({
-        text: [
-          { text: `${d.name}: `, bold: true, color: INK },
-          { text: `${d.score}/100`, color: MUTED },
-        ],
-        style: "body",
-        margin: [0, 2, 0, 0],
-      });
-      content.push({ text: d.rationale, style: "muted" });
-    });
-    if (sc.recommendations.length) {
-      content.push({ text: "TO IMPROVE", style: "sectionHead" });
-      content.push({ ul: [...sc.recommendations], style: "body" });
-    }
-  }
-
-  // ---- Analyses ----
-  const analyses = collectAnalyses(project, nodeLabel);
-  if (analyses.length) {
-    content.push(sectionLabel("On-Demand Analyses"));
-    analyses.forEach(({ scopeLabel, result }) => {
-      content.push({
-        text: `${AGENT_LABELS[result.agent]} — ${scopeLabel}`,
-        style: "analysisHead",
-      });
-      if (result.summary)
-        content.push({ text: result.summary, style: "body", margin: [0, 1, 0, 3] });
-      result.sections.forEach((s) => {
-        content.push({ text: s.heading.toUpperCase(), style: "sectionHead" });
-        if (s.body) content.push({ text: s.body, style: "muted", margin: [0, 0, 0, 2] });
-        if (s.items?.length) {
-          s.items.forEach((it) => {
-            const parts: any[] = [{ text: it.label, bold: true, color: INK }];
-            if (it.value) parts.push({ text: `  —  ${it.value}`, color: MUTED });
-            content.push({ text: parts, style: "body", margin: [0, 1, 0, 0] });
-            if (it.detail)
-              content.push({ text: it.detail, style: "muted", margin: [0, 0, 0, 1] });
-          });
-        }
-      });
-    });
-  }
-
   // ---- Cloud ----
   if (project.cloudPlan) {
     const c = project.cloudPlan;
@@ -239,6 +183,62 @@ function buildDocDefinition(project: Project): any {
       content.push({ text: title, style: "sectionHead" });
       content.push({ ul: items, style: "body" });
     }
+  }
+
+  // ---- Architecture Score ----
+  if (project.score) {
+    const sc = project.score;
+    content.push(sectionLabel("Architecture Score"));
+    content.push({
+      text: [
+        { text: `Overall ${sc.overall}/100`, bold: true, color: INK, fontSize: 13 },
+        { text: `    Grade ${sc.grade}`, bold: true, color: ACCENT },
+      ],
+      margin: [0, 0, 0, 2],
+    });
+    content.push({ text: sc.summary, style: "body", margin: [0, 0, 0, 4] });
+    sc.dimensions.forEach((d) => {
+      content.push({
+        text: [
+          { text: `${d.name}: `, bold: true, color: INK },
+          { text: `${d.score}/100`, color: MUTED },
+        ],
+        style: "body",
+        margin: [0, 2, 0, 0],
+      });
+      content.push({ text: d.rationale, style: "muted" });
+    });
+    if (sc.recommendations.length) {
+      content.push({ text: "TO IMPROVE", style: "sectionHead" });
+      content.push({ ul: [...sc.recommendations], style: "body" });
+    }
+  }
+
+  // ---- Analyses ----
+  const analyses = collectAnalyses(project, nodeLabel);
+  if (analyses.length) {
+    content.push(sectionLabel("On-Demand Analyses"));
+    analyses.forEach(({ scopeLabel, result }) => {
+      content.push({
+        text: `${AGENT_LABELS[result.agent]} — ${scopeLabel}`,
+        style: "analysisHead",
+      });
+      if (result.summary)
+        content.push({ text: result.summary, style: "body", margin: [0, 1, 0, 3] });
+      result.sections.forEach((s) => {
+        content.push({ text: s.heading.toUpperCase(), style: "sectionHead" });
+        if (s.body) content.push({ text: s.body, style: "muted", margin: [0, 0, 0, 2] });
+        if (s.items?.length) {
+          s.items.forEach((it) => {
+            const parts: any[] = [{ text: it.label, bold: true, color: INK }];
+            if (it.value) parts.push({ text: `  —  ${it.value}`, color: MUTED });
+            content.push({ text: parts, style: "body", margin: [0, 1, 0, 0] });
+            if (it.detail)
+              content.push({ text: it.detail, style: "muted", margin: [0, 0, 0, 1] });
+          });
+        }
+      });
+    });
   }
 
   // ---- Market ----

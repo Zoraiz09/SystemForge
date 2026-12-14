@@ -7,6 +7,7 @@ import { useWorkspace } from "@/lib/store";
 import { BackButton } from "@/components/BackButton";
 import { AuthButton } from "@/components/AuthButton";
 import type { Architecture } from "@/lib/types";
+import { apiPost } from "@/lib/api";
 
 const EXAMPLES = [
   "An AI-powered freelancing marketplace for students",
@@ -27,11 +28,7 @@ export default function CreatePage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idea: trimmed }),
-      });
+      const res = await apiPost("/api/generate", { idea: trimmed });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         throw new Error(body?.error || `Request failed (${res.status})`);
@@ -81,7 +78,7 @@ export default function CreatePage() {
             Describe the software you want to build
           </h1>
           <p className="mono mt-3 text-sm text-muted">
-            Transform ideas into software blueprints.
+            You&apos;ll get an architecture plus a cloud deployment plan for AWS, Azure &amp; Google Cloud.
           </p>
         </div>
 
@@ -162,7 +159,7 @@ export default function CreatePage() {
               Designing your architecture
             </div>
             <div className="mono mt-1 text-[11px] text-muted">
-              The architect agent is analyzing your idea…
+              The architect agent is analyzing your idea — the cloud plan follows…
             </div>
           </motion.div>
         )}

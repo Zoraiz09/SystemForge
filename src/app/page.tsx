@@ -22,6 +22,40 @@ const item: Variants = {
 
 const viewport = { once: true, margin: "-80px" } as const;
 
+// The headline feature: what the Cloud Deployment Plan gives you.
+const CLOUD_POINTS = [
+  {
+    icon: "⇄",
+    title: "AWS · Azure · Google Cloud",
+    body: "Every component mapped to a real managed service on all three providers, tagged IaaS, PaaS, SaaS or FaaS.",
+  },
+  {
+    icon: "$",
+    title: "Cost comparison",
+    body: "Monthly cost per component and per provider, in USD and PKR, so you can pick the cheapest cloud that fits.",
+  },
+  {
+    icon: "⌖",
+    title: "Provider, region & model",
+    body: "A recommended provider, a region close to Pakistan, and a public, private, hybrid or multi-cloud deployment model.",
+  },
+  {
+    icon: "{ }",
+    title: "Infrastructure as Code",
+    body: "Download a Terraform main.tf for AWS and a docker-compose.yml that runs the whole system in containers.",
+  },
+  {
+    icon: "↗",
+    title: "Scaling & security",
+    body: "Auto-scaling, caching and CDN strategy, security practices, and the shared responsibility model.",
+  },
+  {
+    icon: "☁",
+    title: "Saved to your account",
+    body: "Plans auto-save to the cloud and export to a PDF report with a shareable link.",
+  },
+];
+
 const FEATURES = [
   {
     tag: "01",
@@ -36,12 +70,12 @@ const FEATURES = [
   {
     tag: "03",
     title: "On-Demand Intelligence",
-    body: "Nothing is pre-generated. Click a component and summon a specialist — Cost, Risk, Scaling, Roadmap, API, Database, or Startup — only when you actually want it.",
+    body: "Click a component and summon a specialist — Cost, Risk, Scaling, Roadmap, API, Database, or Startup — only when you actually want it.",
   },
   {
     tag: "04",
     title: "Localized for Pakistan",
-    body: "Cost and market analysis are tailored to Pakistan — figures in PKR, local salary rates, JazzCash / Easypaisa / Raast rails, and SECP / SBP realities.",
+    body: "Cost and market analysis are tailored to Pakistan — figures in PKR, local salary rates, JazzCash / Easypaisa / Raast rails, and nearby cloud regions.",
   },
 ];
 
@@ -57,8 +91,8 @@ const AGENTS = [
 
 const STEPS = [
   { n: "1", t: "Describe", d: "Type the software you want to build." },
-  { n: "2", t: "Explore", d: "Walk the generated architecture node by node." },
-  { n: "3", t: "Interrogate", d: "Ask agents for cost, risk, scale, and more." },
+  { n: "2", t: "Design", d: "Get an interactive system architecture in seconds." },
+  { n: "3", t: "Deploy-plan", d: "Get the cloud services, costs and Terraform to ship it." },
 ];
 
 export default function HomePage() {
@@ -101,16 +135,16 @@ export default function HomePage() {
           className="relative z-10 mx-auto max-w-3xl text-center"
         >
           <div className="mono mb-5 inline-block border border-edge px-3 py-1 text-[11px] tracking-widest text-muted uppercase">
-            Industrial Intelligence for Software Design
+            AI Cloud Architecture &amp; Deployment Planner
           </div>
           <h1 className="text-balance text-4xl font-semibold tracking-tight text-fg sm:text-6xl">
-            Transform ideas into{" "}
-            <span className="text-accent">software blueprints</span>.
+            From idea to a{" "}
+            <span className="text-accent">cloud-ready blueprint</span>.
           </h1>
           <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-muted">
-            SystemForge turns a single sentence into an interactive architecture
-            you can explore, analyze, and evolve — with on-demand AI specialists
-            for cost, risk, scaling, and more.
+            Describe your software in one sentence. SystemForge designs its
+            architecture, maps every component to AWS, Azure and Google Cloud,
+            compares what each will cost, and hands you the Terraform to deploy it.
           </p>
           <div className="mt-9 flex items-center justify-center gap-3">
             <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
@@ -118,7 +152,7 @@ export default function HomePage() {
                 href="/create"
                 className="group inline-flex items-center gap-1.5 bg-accent px-6 py-3 text-sm font-medium text-bg transition-opacity hover:opacity-90"
               >
-                Generate an Architecture
+                Plan my cloud deployment
                 <span className="transition-transform duration-200 group-hover:translate-x-1">
                   →
                 </span>
@@ -126,6 +160,49 @@ export default function HomePage() {
             </motion.div>
           </div>
         </motion.div>
+      </section>
+
+      {/* Headline feature: Cloud Deployment Plan */}
+      <section className="border-t border-edge px-6 py-16">
+        <div className="mx-auto max-w-5xl">
+          <motion.div
+            variants={reveal}
+            initial="hidden"
+            whileInView="show"
+            viewport={viewport}
+            className="mb-8"
+          >
+            <div className="mono mb-2 text-[11px] tracking-widest text-accent uppercase">
+              ☁ Key Feature — Cloud Deployment Plan
+            </div>
+            <h2 className="text-2xl font-semibold text-fg sm:text-3xl">
+              Know exactly how to run it on the cloud.
+            </h2>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
+              Generated automatically for every architecture: the services to use,
+              what they cost, where to host them, and the code to provision them.
+            </p>
+          </motion.div>
+          <motion.div
+            variants={stagger}
+            initial="hidden"
+            whileInView="show"
+            viewport={viewport}
+            className="grid gap-px border border-accent/40 bg-accent/20 sm:grid-cols-2 lg:grid-cols-3"
+          >
+            {CLOUD_POINTS.map((c) => (
+              <motion.div
+                key={c.title}
+                variants={item}
+                className="bg-panel p-6 transition-colors duration-200 hover:bg-panel-2"
+              >
+                <div className="mono mb-3 text-sm text-accent">{c.icon}</div>
+                <h3 className="text-base font-semibold text-fg">{c.title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-muted">{c.body}</p>
+              </motion.div>
+            ))}
+          </motion.div>
+        </div>
       </section>
 
       {/* Features */}
@@ -138,7 +215,7 @@ export default function HomePage() {
             viewport={viewport}
             className="mono mb-8 text-[11px] tracking-widest text-muted uppercase"
           >
-            What it does
+            Also included
           </motion.div>
           <motion.div
             variants={stagger}
@@ -309,7 +386,7 @@ export default function HomePage() {
         className="border-t border-edge px-6 py-20 text-center"
       >
         <h2 className="text-2xl font-semibold text-fg sm:text-3xl">
-          Ready to design your system?
+          Ready to plan your cloud deployment?
         </h2>
         <motion.div
           whileHover={{ scale: 1.03 }}
@@ -330,7 +407,7 @@ export default function HomePage() {
 
       <footer className="border-t border-edge px-6 py-6 text-center">
         <span className="mono text-[11px] text-muted">
-          SystemForge — Transform ideas into software blueprints.
+          SystemForge — From idea to a cloud-ready blueprint.
         </span>
       </footer>
     </main>
