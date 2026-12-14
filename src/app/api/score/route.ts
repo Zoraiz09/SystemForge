@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireUser } from "@/lib/serverAuth";
+import { guardApi } from "@/lib/serverAuth";
 import { SCORE_SYSTEM, scoreUser, normalizeScore } from "@/lib/score";
 import { groqJSON, hasGroq, describeAiError } from "@/lib/groq";
 import type { Architecture, ArchitectureScore } from "@/lib/types";
@@ -10,7 +10,7 @@ interface ScoreRequest {
 }
 
 export async function POST(req: Request) {
-  const unauthorized = await requireUser(req);
+  const unauthorized = await guardApi(req, "score");
   if (unauthorized) return unauthorized;
 
   let body: ScoreRequest;

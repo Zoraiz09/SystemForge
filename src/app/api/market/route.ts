@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { requireUser } from "@/lib/serverAuth";
+import { guardApi } from "@/lib/serverAuth";
 import { MARKET_SYSTEM, marketUser } from "@/lib/market";
 import { groqJSON, hasGroq, describeAiError } from "@/lib/groq";
 import type { Competitor, MarketAnalysis } from "@/lib/types";
 
 export async function POST(req: Request) {
-  const unauthorized = await requireUser(req);
+  const unauthorized = await guardApi(req, "market");
   if (unauthorized) return unauthorized;
 
   let idea = "";

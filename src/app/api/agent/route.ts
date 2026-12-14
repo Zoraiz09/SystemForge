@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireUser } from "@/lib/serverAuth";
+import { guardApi } from "@/lib/serverAuth";
 import { agentSystem, agentUser } from "@/lib/prompts";
 import { groqJSON, hasGroq, describeAiError } from "@/lib/groq";
 import type { AgentResult, AgentType } from "@/lib/types";
@@ -24,7 +24,7 @@ interface AgentRequest {
 }
 
 export async function POST(req: Request) {
-  const unauthorized = await requireUser(req);
+  const unauthorized = await guardApi(req, "agent");
   if (unauthorized) return unauthorized;
 
   let body: AgentRequest;

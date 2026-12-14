@@ -132,7 +132,40 @@ Every push to `main` deploys automatically. The configuration is three
 environment variables: `GROQ_API_KEY`, `NEXT_PUBLIC_SUPABASE_URL` and
 `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 
-## 5. Scalability and limits
+## 5. Platform features: load balancing, region, monitoring, rate limiting
+
+| Feature | How it's used | Concept |
+|---|---|---|
+| **Managed load balancing** | Vercel's edge network routes each request to the nearest point of presence and spreads API traffic across as many function instances as the load needs. There's no load balancer to provision; it's part of the PaaS. | Load balancing, elasticity |
+| **Region pinning** | `vercel.json` pins the functions to `hnd1` (Tokyo), the same region as the Supabase database (AWS `ap-northeast-1`), so the server-side auth check and rate-limit query are same-region round trips instead of trans-Pacific ones. | Data locality, latency |
+| **Web Analytics** | `<Analytics />` in `src/app/layout.tsx` records page views and visitors without cookies. | Monitoring |
+| **Speed Insights** | `<SpeedInsights />` reports real users' Core Web Vitals (LCP, INP, CLS) per page. | Performance monitoring |
+| **Per-user rate limiting** | Every AI endpoint allows 40 requests per user per 10 minutes. The counter lives in Postgres (`supabase/rate-limit.sql`) because serverless instances share no memory, so an in-memory counter would be per-instance and easy to bypass. Over the limit the API returns HTTP 429 with a `Retry-After` header. | Protecting shared resources, distributed state |
+| **DDoS mitigation** | Vercel's firewall automatically absorbs network-level attacks in front of the app. | Security |
+
+Request path for an AI call:
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant E as Vercel Edge (nearest PoP)
+    participant F as Function (hnd1, auto-scaled)
+    participant A as Supabase Auth + Postgres (Tokyo)
+    participant G as Groq API
+    B->>E: POST /api/cloud + Bearer JWT
+    E->>F: route to an instance (load balanced)
+    F->>A: validate JWT
+    F->>A: consume_rate_limit()
+    alt over limit
+        F-->>B: 429 Retry-After
+    else allowed
+        F->>G: LLM request
+        G-->>F: JSON plan
+        F-->>B: 200 plan
+    end
+```
+
+## 6. Scalability and limits
 
 - **Bottleneck:** the upstream AI API (Groq free tier: 100k tokens/day). When it
   is exhausted the API returns HTTP 429 and the UI shows a clear message.

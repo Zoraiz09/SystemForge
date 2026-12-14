@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireUser } from "@/lib/serverAuth";
+import { guardApi } from "@/lib/serverAuth";
 import {
   COUNCIL,
   memberSystem,
@@ -28,7 +28,7 @@ interface CouncilRequest {
 }
 
 export async function POST(req: Request) {
-  const unauthorized = await requireUser(req);
+  const unauthorized = await guardApi(req, "council");
   if (unauthorized) return unauthorized;
 
   let body: CouncilRequest;

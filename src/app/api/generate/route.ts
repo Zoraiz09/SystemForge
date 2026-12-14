@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireUser } from "@/lib/serverAuth";
+import { guardApi } from "@/lib/serverAuth";
 import { ARCHITECT_SYSTEM, architectUser } from "@/lib/prompts";
 import { groqJSON, hasGroq, describeAiError } from "@/lib/groq";
 import type { Architecture, ArchNode, NodeKind } from "@/lib/types";
@@ -14,7 +14,7 @@ const KINDS: NodeKind[] = [
 ];
 
 export async function POST(req: Request) {
-  const unauthorized = await requireUser(req);
+  const unauthorized = await guardApi(req, "generate");
   if (unauthorized) return unauthorized;
 
   let idea = "";
